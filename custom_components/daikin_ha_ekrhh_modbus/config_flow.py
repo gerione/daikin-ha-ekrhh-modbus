@@ -18,6 +18,8 @@ from .const import (
     CLIMATE_CONTROL_ROOM,
     CLIMATE_CONTROL_LEAVING_WATER,
     DEFAULT_CLIMATE_CONTROL,
+    CONF_RETURN_WATER_OFFSET,
+    DEFAULT_RETURN_WATER_OFFSET,
 )
 from homeassistant import config_entries
 from homeassistant.components.modbus import async_get_temporary_unit
@@ -25,6 +27,9 @@ from homeassistant.const import CONF_NAME, CONF_HOST, CONF_PORT, CONF_SCAN_INTER
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.selector import (
+    NumberSelector,
+    NumberSelectorConfig,
+    NumberSelectorMode,
     SelectSelector,
     SelectSelectorConfig,
     SelectSelectorMode,
@@ -47,6 +52,15 @@ CLIMATE_CONTROL_SELECTOR = SelectSelector(
     )
 )
 
+RETURN_WATER_OFFSET_SELECTOR = NumberSelector(
+    NumberSelectorConfig(
+        min=-5,
+        max=5,
+        step=0.1,
+        unit_of_measurement="K",
+        mode=NumberSelectorMode.BOX,
+    )
+)
 
 DATA_SCHEMA = vol.Schema(
     {
@@ -70,6 +84,9 @@ DATA_SCHEMA = vol.Schema(
         vol.Optional(CONF_MAX_WATER_TEMP, default=DEFAULT_MAX_WATER_TEMP): vol.All(
             int, vol.Range(min=50, max=80)
         ),
+        vol.Optional(
+            CONF_RETURN_WATER_OFFSET, default=DEFAULT_RETURN_WATER_OFFSET
+        ): RETURN_WATER_OFFSET_SELECTOR,
     }
 )
 
@@ -112,6 +129,9 @@ OPTIONS_SCHEMA = vol.Schema(
         vol.Required(CONF_MAX_POWER): vol.All(int, vol.Range(min=2, max=20)),
         vol.Required(CONF_MAX_WATER_TEMP): vol.All(int, vol.Range(min=50, max=80)),
         vol.Optional(CONF_SCAN_INTERVAL): int,
+        vol.Optional(
+            CONF_RETURN_WATER_OFFSET, default=DEFAULT_RETURN_WATER_OFFSET
+        ): RETURN_WATER_OFFSET_SELECTOR,
     }
 )
 

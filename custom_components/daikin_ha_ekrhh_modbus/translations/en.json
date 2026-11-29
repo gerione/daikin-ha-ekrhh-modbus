@@ -14,7 +14,11 @@
                     "is_air_to_air_heatpump": "Is it an Air to Air heatpump?",
                     "max_power": "Maximum power consumption [kW]:",
                     "max_water_temp": "Maximum water temperature:",
-                    "climate_control": "Control the main zone climate entity by"
+                    "climate_control": "Control the main zone climate entity by",
+                    "return_water_offset": "Return water temperature correction [K]"
+                },
+                "data_description": {
+                    "return_water_offset": "Added to the return water temperature before DeltaT, heat generated and COP are calculated. Use a negative value if the return sensor reads too high (e.g. -0.9 if it reads 0.9 K above the leaving water temperature while the compressor is off)."
                 }
             }
         },
@@ -41,7 +45,11 @@
                     "is_air_to_air_heatpump": "Is it an Air to Air heatpump?",
                     "max_power": "Maximum power consumption [kW]:",
                     "max_water_temp": "Maximum water temperature:",
-                    "climate_control": "Control the main zone climate entity by"
+                    "climate_control": "Control the main zone climate entity by",
+                    "return_water_offset": "Return water temperature correction [K]"
+                },
+                "data_description": {
+                    "return_water_offset": "Added to the return water temperature before DeltaT, heat generated and COP are calculated. Use a negative value if the return sensor reads too high (e.g. -0.9 if it reads 0.9 K above the leaving water temperature while the compressor is off)."
                 }
             }
         },

@@ -1,6 +1,7 @@
 """Tests for writing to the unit through numbers, selects and switches."""
 
 import pytest
+from modbus_connection import ModbusProtocolError
 
 from homeassistant.components.number import (
     ATTR_MAX,
@@ -79,6 +80,35 @@ async def test_air2air_power_limit(hass: HomeAssistant, unit) -> None:
 
     await _set_number(hass, limit, 4.2)
     assert unit.writes == [("register", 1001, 420)]
+
+
+class _InvalidResponse(Exception):
+    """Stands in for the library error that keeps the device's raw reply."""
+
+    def __init__(self, response_bytes: bytes) -> None:
+        super().__init__("Expected response to match request")
+        self.response_bytes = response_bytes
+
+
+async def test_rejected_write_logs_device_response(
+    hass: HomeAssistant, unit, caplog: pytest.LogCaptureFixture
+) -> None:
+    """A write the device answers unexpectedly logs what it answered."""
+    await setup_entry(hass, make_entry(ALTHERMA_3))
+    mode = entity_id(hass, "select", "altherma3_holding_3")
+
+    error = ModbusProtocolError("write_register(2, 1): Expected response to match request")
+    # The device echoed address 2 with value 0 instead of the requested 1.
+    error.__cause__ = _InvalidResponse(bytes.fromhex("0600020000"))
+    unit.error = error
+    await hass.services.async_call(
+        SELECT_DOMAIN,
+        SERVICE_SELECT_OPTION,
+        {ATTR_ENTITY_ID: mode, ATTR_OPTION: "Heating"},
+        blocking=True,
+    )
+    assert "Could not write 1 to register 2" in caplog.text
+    assert "device responded with 06 00 02 00 00: address 2, value 0" in caplog.text
 
 
 async def test_select_writes_option_index(hass: HomeAssistant, unit) -> None:

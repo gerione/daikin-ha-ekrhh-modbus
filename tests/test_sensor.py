@@ -10,6 +10,8 @@ from homeassistant.const import (
 )
 from homeassistant.core import HomeAssistant
 
+from custom_components.daikin_ha_ekrhh_modbus.const import CONF_RETURN_WATER_OFFSET
+
 from .conftest import AIR2AIR, ALTHERMA_3, ALTHERMA_4, entity_id, make_entry, refresh, setup_entry
 
 
@@ -184,6 +186,22 @@ async def test_calculated_sensors_altherma3(hass: HomeAssistant, unit) -> None:
     assert float(heat.state) == 6.444  # 18.5 L/min / 60 * 4.18 * 5 K
     # No power consumption: the unit is idle and COP is undefined.
     assert hass.states.get(entity_id(hass, "sensor", "cop")).state == "unknown"
+
+
+async def test_calculated_sensors_return_water_offset(hass: HomeAssistant, unit) -> None:
+    """The return water correction is added before calculating; raw sensors stay as read."""
+    unit.set_input(41, 3500)
+    unit.set_input(42, 3090)
+    unit.set_input(49, 18)
+    unit.set_input(51, 150)
+    await setup_entry(
+        hass, make_entry(ALTHERMA_4, extra_data={CONF_RETURN_WATER_OFFSET: -0.9})
+    )
+    assert hass.states.get(entity_id(hass, "sensor", "delta_t")).state == "5.0"
+    assert float(hass.states.get(entity_id(hass, "sensor", "heat_generated")).state) == 6.27
+    assert float(hass.states.get(entity_id(hass, "sensor", "cop")).state) == 4.18
+    raw = hass.states.get(entity_id(hass, "sensor", "altherma4_input_42"))
+    assert raw.state == "30.9"
 
 
 async def test_calculated_sensor_unavailable_source(hass: HomeAssistant, unit) -> None:

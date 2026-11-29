@@ -44,6 +44,28 @@ ERROR_KEYS = {
 }
 
 
+def _response_details(err: Exception) -> str:
+    """Describe the raw reply behind a rejected request, if the error kept it.
+
+    A device that answers a write with something other than the expected echo
+    raises an error whose cause holds the reply; showing it tells what the
+    device did instead (e.g. answered with the value it kept).
+    """
+    cause = err
+    while cause is not None:
+        response = getattr(cause, "response_bytes", None)
+        if response is not None:
+            details = f" (device responded with {bytes(response).hex(' ')}"
+            # A write single register/coil reply is function code, address, value.
+            if len(response) == 5 and response[0] in (0x05, 0x06):
+                address = int.from_bytes(response[1:3], "big")
+                value = int.from_bytes(response[3:5], "big")
+                details += f": address {address}, value {value}"
+            return details + ")"
+        cause = cause.__cause__
+    return ""
+
+
 class DaikinEKRHHModbusHub(DataUpdateCoordinator):
     """Poll the heat pump over a Modbus unit shared through the modbus integration."""
 
@@ -131,10 +153,17 @@ class DaikinEKRHHModbusHub(DataUpdateCoordinator):
 
     async def async_write_register(self, address, value) -> bool:
         """Write one holding register, returning whether the device accepted it."""
+        _LOGGER.debug("Writing %s to holding register %s", value, address)
         try:
             await self._unit.write_register(address, value)
         except ModbusError as err:
-            _LOGGER.error("Could not write register %s: %s", address, err)
+            _LOGGER.error(
+                "Could not write %s to register %s: %s%s",
+                value,
+                address,
+                err,
+                _response_details(err),
+            )
             return False
         return True
 
@@ -152,10 +181,17 @@ class DaikinEKRHHModbusHub(DataUpdateCoordinator):
 
     async def async_write_coil(self, address, value) -> bool:
         """Write one coil, returning whether the device accepted it."""
+        _LOGGER.debug("Writing %s to coil %s", value, address)
         try:
             await self._unit.write_coil(address, value)
         except ModbusError as err:
-            _LOGGER.error("Could not write coil %s: %s", address, err)
+            _LOGGER.error(
+                "Could not write %s to coil %s: %s%s",
+                value,
+                address,
+                err,
+                _response_details(err),
+            )
             return False
         return True
 

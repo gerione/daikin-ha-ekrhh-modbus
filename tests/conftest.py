@@ -134,6 +134,7 @@ def make_entry(
     version: str = ALTHERMA_4,
     additional_zone: bool = False,
     climate_control: str = "room_thermostat",
+    extra_data: dict | None = None,
     **kwargs,
 ) -> MockConfigEntry:
     """Create a config entry for the given heat pump type."""
@@ -141,7 +142,7 @@ def make_entry(
         domain=DOMAIN,
         title=DEVICE_NAME,
         unique_id=HOST,
-        data=entry_data(version, additional_zone, climate_control),
+        data={**entry_data(version, additional_zone, climate_control), **(extra_data or {})},
         version=kwargs.pop("entry_version", 1),
         minor_version=kwargs.pop("minor_version", 8),
         **kwargs,

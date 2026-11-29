@@ -15,6 +15,7 @@ from custom_components.daikin_ha_ekrhh_modbus.const import (
     CONF_ALTHERMA_VERSION,
     CONF_MAX_POWER,
     CONF_MODBUS_ADDRESS,
+    CONF_RETURN_WATER_OFFSET,
     DOMAIN,
 )
 
@@ -116,6 +117,22 @@ async def test_options_flow_updates_connection(hass: HomeAssistant, unit) -> Non
     assert entry.data[CONF_HOST] == "192.168.1.60"
     assert entry.data[CONF_MAX_POWER] == 10
     assert entry.data[CONF_NAME] == DEVICE_NAME
+    # Entries made before the option existed get the neutral default.
+    assert entry.data[CONF_RETURN_WATER_OFFSET] == 0.0
+
+
+async def test_options_flow_sets_return_water_offset(hass: HomeAssistant, unit) -> None:
+    """The return water correction is stored with the entry data."""
+    entry = make_entry()
+    await setup_entry(hass, entry)
+
+    result = await hass.config_entries.options.async_init(entry.entry_id)
+    options = {k: v for k, v in entry_data().items() if k != CONF_NAME}
+    result = await hass.config_entries.options.async_configure(
+        result["flow_id"], {**options, CONF_RETURN_WATER_OFFSET: -0.9}
+    )
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    assert entry.data[CONF_RETURN_WATER_OFFSET] == -0.9
 
 
 async def test_options_flow_cannot_connect(hass: HomeAssistant, unit) -> None:

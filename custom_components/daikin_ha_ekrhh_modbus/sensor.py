@@ -10,6 +10,8 @@ from .const import (
     CALC_POWER,
     CALC_RETURN_WATER,
     CALCULATED_SENSORS,
+    CONF_RETURN_WATER_OFFSET,
+    DEFAULT_RETURN_WATER_OFFSET,
     DOMAIN,
     FAULT_CODE_SENSOR,
     WATER_HEAT_CAPACITY,
@@ -61,8 +63,11 @@ async def async_setup_entry(hass, entry, async_add_entities):
                 FAULT_CODE_SENSOR[3],
             )
         )
+        return_offset = entry.data.get(
+            CONF_RETURN_WATER_OFFSET, DEFAULT_RETURN_WATER_OFFSET
+        )
         entities.extend(
-            DaikinEKRHHCalculatedSensor(hub_name, hub, *info)
+            DaikinEKRHHCalculatedSensor(hub_name, hub, *info, return_offset)
             for info in CALCULATED_SENSORS
         )
     else:
@@ -104,9 +109,14 @@ class DaikinEKRHHSensor(DaikinEKRHHEntity, SensorEntity):
 class DaikinEKRHHCalculatedSensor(DaikinEKRHHSensor):
     """A value calculated from the water temperatures, flow and power use."""
 
-    def __init__(self, device_name, hub, name, key, unit, icon):
-        """Initialize the sensor."""
+    def __init__(self, device_name, hub, name, key, unit, icon, return_offset=0.0):
+        """Initialize the sensor.
+
+        return_offset is a correction in K added to the return water
+        temperature, for a sensor known to read too high or too low.
+        """
         super().__init__(device_name, hub, key, unit, icon)
+        self._return_offset = return_offset
         self._attr_state_class = SensorStateClass.MEASUREMENT
         self._attr_suggested_display_precision = 2
         if key == f"{DOMAIN}_delta_t":
@@ -132,7 +142,8 @@ class DaikinEKRHHCalculatedSensor(DaikinEKRHHSensor):
         )
 
     def _delta_t(self) -> float:
-        return self._hub.data[self._leaving] - self._hub.data[self._return]
+        return_water = self._hub.data[self._return] + self._return_offset
+        return self._hub.data[self._leaving] - return_water
 
     def _heat(self) -> float:
         """Return the thermal power in kW; negative while cooling or defrosting."""

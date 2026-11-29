@@ -20,6 +20,10 @@ CONF_CLIMATE_CONTROL = "climate_control"
 CLIMATE_CONTROL_ROOM = "room_thermostat"
 CLIMATE_CONTROL_LEAVING_WATER = "leaving_water"
 DEFAULT_CLIMATE_CONTROL = CLIMATE_CONTROL_ROOM
+# Correction in K added to the return water temperature before calculating
+# DeltaT, heat and COP, for a return sensor reading too high (negative) or low.
+CONF_RETURN_WATER_OFFSET = "return_water_offset"
+DEFAULT_RETURN_WATER_OFFSET = 0.0
 
 DAIKIN_OP_MODE_OPTIONS = {0: "Auto",1: "Heating",2: "Cooling", }
 DAIKIN_SG_MODE_OPTIONS = {0: "Free",1: "Forced off",2: "Recommended on",3: "Forced on", }
