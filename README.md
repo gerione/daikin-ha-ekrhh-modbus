@@ -30,7 +30,7 @@ You can install the code manually by copying the Daikin_EKRHH_Modbus folder and 
 ## Daikin Altherma 3 settings
 ### Working modes
 EKRHH supports 3 modes. 
-1. Use case 1 – PV self-consumption for Daikin Altherma
+1. Use case 1 - PV self-consumption for Daikin Altherma
 2. Use case 2 - PV self-consumption for Multi+(DHW)
 3. Use case 3 - Modbus RTU/IP for Daikin Altherma
 4. Use case 4 - Modbus TCP/IP or RTU for air-to-air heat pump
