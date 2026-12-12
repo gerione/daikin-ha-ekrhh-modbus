@@ -38,7 +38,7 @@ Enabling the additional zone on Altherma 4 also exposes its heating and cooling 
 ## Daikin Altherma 3 settings
 ### Working modes
 EKRHH supports 3 modes. 
-1. Use case 1 – PV self-consumption for Daikin Altherma
+1. Use case 1 - PV self-consumption for Daikin Altherma
 2. Use case 2 - PV self-consumption for Multi+(DHW)
 3. Use case 3 - Modbus RTU/IP for Daikin Altherma
 4. Use case 4 - Modbus TCP/IP or RTU for air-to-air heat pump
