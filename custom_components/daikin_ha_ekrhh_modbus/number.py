@@ -88,6 +88,6 @@ class DaikinEKRHHNumber(DaikinEKRHHEntity, NumberEntity):
         if not await self._hub.async_write_value(self._register, self._fmt, value):
             _LOGGER.error(f"Could not write value {value} to {self._key}")
             return
-        await self.coordinator.async_request_refresh()
         self._hub.data[self._key] = value
         self.async_write_ha_state()
+        await self.coordinator.async_request_refresh()

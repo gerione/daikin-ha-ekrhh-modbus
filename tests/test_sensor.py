@@ -1,6 +1,8 @@
 """Tests for decoding polled values into sensor states."""
 
-from modbus_connection import ModbusConnectionError
+from unittest.mock import patch
+
+from modbus_connection import ModbusConnectionError, ModbusExceptionError
 
 from homeassistant.components.sensor import ATTR_STATE_CLASS, SensorStateClass
 from homeassistant.const import (
@@ -10,7 +12,7 @@ from homeassistant.const import (
 )
 from homeassistant.core import HomeAssistant
 
-from custom_components.daikin_ha_ekrhh_modbus.const import CONF_RETURN_WATER_OFFSET
+from custom_components.daikin_ha_ekrhh_modbus.const import CONF_RETURN_WATER_OFFSET, DOMAIN
 
 from .conftest import AIR2AIR, ALTHERMA_3, ALTHERMA_4, entity_id, make_entry, refresh, setup_entry
 
@@ -212,3 +214,59 @@ async def test_calculated_sensor_unavailable_source(hass: HomeAssistant, unit) -
     for key in ("delta_t", "heat_generated", "cop"):
         state = hass.states.get(entity_id(hass, "sensor", key))
         assert state.state == STATE_UNAVAILABLE, key
+
+
+async def test_rejected_late_block(hass: HomeAssistant, unit) -> None:
+    """A refused coil read must not publish earlier blocks of the same poll."""
+    entry = make_entry(ALTHERMA_4)
+    unit.set_holding(76, 2100)
+    await setup_entry(hass, entry)
+    hub = entry.runtime_data
+    snapshot = hub.data.copy()
+    unit.set_holding(76, 32767)
+    unit.set_input(44, 500)
+    error = ModbusExceptionError.__new__(ModbusExceptionError)
+    with patch.object(unit, "read_coils", side_effect=error):
+        await refresh(hass, entry)
+    assert not hub.last_update_success
+    assert hub.data == snapshot
+    assert hub.checkAvailability(f"{DOMAIN}_altherma4_holding_76")
+    outside = entity_id(hass, "sensor", "altherma4_input_44")
+    assert hass.states.get(outside).state == STATE_UNAVAILABLE
+
+    await refresh(hass, entry)
+    assert hass.states.get(outside).state == "5.0"
+    assert not hub.checkAvailability(f"{DOMAIN}_altherma4_holding_76")
+
+
+async def test_composite_register_recovery(hass: HomeAssistant, unit) -> None:
+    """Discard stale readings and disable controls when their mode is unknown."""
+    entry = make_entry(ALTHERMA_4)
+    unit.set_holding(3, 1)
+    unit.set_holding(4, 1)
+    unit.coils[1] = True
+    unit.set_input(50, 2100)
+    unit.set_input(43, 4800)
+    await setup_entry(hass, entry)
+    climate = entity_id(hass, "climate", "main_zone")
+    heater = entity_id(hass, "water_heater", "domestic_hot_water")
+    unit.set_input(50, 32765)
+    unit.set_input(43, 32767)
+    await refresh(hass, entry)
+    for entity in (climate, heater):
+        assert hass.states.get(entity).state != STATE_UNAVAILABLE
+        assert hass.states.get(entity).attributes.get("current_temperature") is None
+
+    unit.set_holding(3, 32767)
+    unit.set_holding(13, 32765)
+    await refresh(hass, entry)
+    for entity in (climate, heater):
+        assert hass.states.get(entity).state == STATE_UNAVAILABLE
+
+    unit.set_holding(3, 1)
+    unit.set_holding(13, 0)
+    unit.set_input(50, 2200)
+    unit.set_input(43, 4900)
+    await refresh(hass, entry)
+    assert hass.states.get(climate).attributes["current_temperature"] == 22
+    assert hass.states.get(heater).attributes["current_temperature"] == 49

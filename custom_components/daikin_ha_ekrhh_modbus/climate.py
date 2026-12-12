@@ -82,8 +82,14 @@ class _ZoneClimate(DaikinEKRHHEntity, ClimateEntity):
         self._setpoints = {HVACMode.HEAT: heat, HVACMode.COOL: cool}
         self._attr_target_temperature_step = heat.step
 
-    def _value(self, key):
-        return self._hub.data.get(key)
+    @property
+    def available(self) -> bool:
+        """Power and mode determine which setpoint a command would change."""
+        return (
+            super().available
+            and self._value(self._power_key) is not None
+            and self._operation is not None
+        )
 
     @property
     def _operation(self) -> HVACMode | None:

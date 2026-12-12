@@ -104,33 +104,32 @@ class DaikinEKRHHModbusHub(DataUpdateCoordinator):
         """Return False for values the unit reported as not available."""
         return key not in self._unavailable_keys
 
-    def _store(self, item, raw):
+    def _store(self, data, unavailable, item, raw):
         """Decode one register of a register table and store its value."""
         key = item[2]
         # The error registers carry their own meaning in every value.
         if raw in UNAVAILABLE_RAW_VALUES and key not in ERROR_KEYS:
-            self._unavailable_keys.add(key)
+            unavailable.add(key)
             return
-        self._unavailable_keys.discard(key)
         if item[3] == "INT16":
-            self.data[key] = raw
+            data[key] = raw
         elif item[3] == "TEMP16":
-            self.data[key] = self.calculate_temp(raw)
+            data[key] = self.calculate_temp(raw)
         elif item[3] == "POW16":
-            self.data[key] = self.calculate_power(raw)
+            data[key] = self.calculate_power(raw)
         elif item[3] == "FLOW16":
-            self.data[key] = raw / 100.0
+            data[key] = raw / 100.0
         elif item[3] == "TEXT16":
-            self.data[key] = chr((raw >> 8) & 0xFF) + chr(raw & 0xFF)
+            data[key] = chr((raw >> 8) & 0xFF) + chr(raw & 0xFF)
 
-    def _fault_code(self, model):
+    def _fault_code(self, data, model):
         """Combine error code and sub code the way the unit displays them."""
-        if self.data.get(f"{DOMAIN}_{model}_input_21") == 0:
+        if data.get(f"{DOMAIN}_{model}_input_21") == 0:
             return "No error"
-        code = self.data.get(f"{DOMAIN}_{model}_input_22", "").strip("\x00 ")
+        code = data.get(f"{DOMAIN}_{model}_input_22", "").strip("\x00 ")
         if not code:
             return None
-        sub_code = self.data.get(f"{DOMAIN}_{model}_input_23")
+        sub_code = data.get(f"{DOMAIN}_{model}_input_23")
         if sub_code is None or sub_code == NO_SUB_CODE:
             return code
         return f"{code}-{sub_code:02d}"
@@ -197,26 +196,27 @@ class DaikinEKRHHModbusHub(DataUpdateCoordinator):
 
     async def _async_update_data(self):
         """Read all registers block by block."""
+        # Keep the last complete snapshot intact if any block fails.
+        unavailable = set()
         try:
-            return await self._async_read_all()
-        except ModbusExceptionError as err:
-            # The device answered but refused a block; keep the last known values.
-            _LOGGER.warning("Registers not readable: %s", err)
-            return self.data
-        except ModbusError as err:
+            data = await self._async_read_all(unavailable)
+        except (ModbusExceptionError, ModbusError) as err:
             raise UpdateFailed(f"Error communicating with the Daikin unit: {err}") from err
+        self._unavailable_keys = unavailable
+        return data
 
-    async def _async_read_all(self):
+    async def _async_read_all(self, unavailable):
+        data = {}
         # Read only air2air data, which is limited right now
         if self._is_air2air:
             decoded_values = await self._read_int16(
                 self._unit.read_holding_registers, 1000, 2
             )
-            self.data["A2A_Smart_Grid_operation_mode"] = decoded_values[0]
-            self.data["Power_limit_for_Demand_Control"] = self.calculate_power(
+            data["A2A_Smart_Grid_operation_mode"] = decoded_values[0]
+            data["Power_limit_for_Demand_Control"] = self.calculate_power(
                 decoded_values[1]
             )
-            return self.data
+            return data
 
         if self.altherma_version != "Altherma 3 (EKRHH)":
             ALL_HOLDING = []
@@ -250,7 +250,7 @@ class DaikinEKRHHModbusHub(DataUpdateCoordinator):
 
         # Iterate over the sorted list
         for item in sorted_list:
-            self._store(item, decoded_values[item[0] - 1])
+            self._store(data, unavailable, item, decoded_values[item[0] - 1])
 
         if self.altherma_version != "Altherma 3 (EKRHH)":
             ALL_INPUT = []
@@ -276,11 +276,11 @@ class DaikinEKRHHModbusHub(DataUpdateCoordinator):
 
         # Iterate over the sorted list
         for item in sorted_list:
-            self._store(item, decoded_values[item[0] - 20 - 1])
+            self._store(data, unavailable, item, decoded_values[item[0] - 20 - 1])
         if self.altherma_version == "Altherma 3 (EKRHH)":
-            self.data[FAULT_CODE_SENSOR[1]] = self._fault_code("altherma3")
-            return self.data
-        self.data[FAULT_CODE_SENSOR[1]] = self._fault_code("altherma4")
+            data[FAULT_CODE_SENSOR[1]] = self._fault_code(data, "altherma3")
+            return data
+        data[FAULT_CODE_SENSOR[1]] = self._fault_code(data, "altherma4")
 
         ALL_COILS = []
         ALL_COILS.extend(ALTHERMA_4_COILS)
@@ -292,7 +292,7 @@ class DaikinEKRHHModbusHub(DataUpdateCoordinator):
         decoded_values = await self._unit.read_coils(address=0, count=7)
         for item in sorted_list:
             offset = item[0] - 1
-            self.data[item[2]] = decoded_values[offset]
+            data[item[2]] = decoded_values[offset]
 
         ALL_D_INPUTS = []
         ALL_D_INPUTS.extend(ALTHERMA_4_DISCRETE_INPUTS)
@@ -304,5 +304,5 @@ class DaikinEKRHHModbusHub(DataUpdateCoordinator):
         decoded_values = await self._unit.read_discrete_inputs(address=0, count=26)
         for item in sorted_list:
             offset = item[0] - 1
-            self.data[item[2]] = decoded_values[offset]
-        return self.data
+            data[item[2]] = decoded_values[offset]
+        return data

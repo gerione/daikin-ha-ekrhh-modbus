@@ -159,3 +159,16 @@ async def test_binary_sensor_state(hass: HomeAssistant, unit) -> None:
         == STATE_ON
     )
     assert hass.states.get(entity_id(hass, "binary_sensor", "altherma4_input_30")).state == STATE_OFF
+
+
+async def test_number_readback_wins(hass: HomeAssistant, unit, monkeypatch) -> None:
+    """A setpoint adjusted by the unit takes precedence over the request."""
+    await setup_entry(hass, make_entry(ALTHERMA_4))
+    number = entity_id(hass, "number", "altherma4_holding_76")
+
+    async def clamp(address, value):
+        unit.set_holding(address + 1, min(value, 2000))
+
+    monkeypatch.setattr(unit, "write_register", clamp)
+    await _set_number(hass, number, 22)
+    assert float(hass.states.get(number).state) == 20

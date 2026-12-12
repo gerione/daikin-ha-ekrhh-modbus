@@ -77,6 +77,12 @@ class DaikinEKRHHEntity(CoordinatorEntity[DaikinEKRHHModbusHub]):
             manufacturer=ATTR_MANUFACTURER,
         )
 
+    def _value(self, key):
+        """Ignore optimistic writes to registers still reported as unavailable."""
+        if not self._hub.checkAvailability(key):
+            return None
+        return self._hub.data.get(key)
+
     @property
     def available(self) -> bool:
         """Return whether the last poll succeeded and the value is valid."""

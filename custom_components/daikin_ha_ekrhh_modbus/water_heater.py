@@ -56,8 +56,13 @@ class DaikinEKRHHWaterHeater(DaikinEKRHHEntity, WaterHeaterEntity):
         self._boost_key = register_key(version, "holding", registers["boost"])
         self._boost_address = registers["boost"] - 1
 
-    def _value(self, key):
-        return self._hub.data.get(key)
+    @property
+    def available(self) -> bool:
+        """An active tank needs a valid booster state to identify its mode."""
+        power = self._value(self._power_key)
+        return super().available and power is not None and (
+            not power or self._value(self._boost_key) is not None
+        )
 
     @property
     def current_temperature(self) -> float | None:
