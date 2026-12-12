@@ -10,6 +10,7 @@ from homeassistant.const import CONF_HOST, CONF_NAME, CONF_PORT, CONF_SCAN_INTER
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_registry as er
 
+from custom_components.daikin_ha_ekrhh_modbus import connection_id
 from custom_components.daikin_ha_ekrhh_modbus.const import (
     CONF_ADDITIONAL_ZONE,
     CONF_ALTHERMA_VERSION,
@@ -138,13 +139,15 @@ def make_entry(
     **kwargs,
 ) -> MockConfigEntry:
     """Create a config entry for the given heat pump type."""
+    data = {**entry_data(version, additional_zone, climate_control), **(extra_data or {})}
+    minor = kwargs.pop("minor_version", 9)
     return MockConfigEntry(
         domain=DOMAIN,
         title=DEVICE_NAME,
-        unique_id=HOST,
-        data={**entry_data(version, additional_zone, climate_control), **(extra_data or {})},
+        unique_id=connection_id(data) if minor >= 9 else data[CONF_HOST],
+        data=data,
         version=kwargs.pop("entry_version", 1),
-        minor_version=kwargs.pop("minor_version", 8),
+        minor_version=minor,
         **kwargs,
     )
 
@@ -169,8 +172,9 @@ def entity_id(hass: HomeAssistant, platform: str, key: str, prefixed=True) -> st
     """
     if prefixed:
         key = f"{DOMAIN}_{key}"
+    (entry,) = hass.config_entries.async_entries(DOMAIN)
     found = er.async_get(hass).async_get_entity_id(
-        platform, DOMAIN, f"{DEVICE_NAME}_{key}"
+        platform, DOMAIN, f"{entry.entry_id}_{key}"
     )
     assert found, f"no {platform} entity for {key}"
     return found

@@ -7,7 +7,7 @@ from pytest_homeassistant_custom_component.common import MockConfigEntry
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.const import CONF_HOST, CONF_NAME, CONF_PORT, CONF_SCAN_INTERVAL
 from homeassistant.core import HomeAssistant
-from homeassistant.helpers import entity_registry as er
+from homeassistant.helpers import device_registry as dr, entity_registry as er
 from homeassistant.setup import async_setup_component
 
 from custom_components.daikin_ha_ekrhh_modbus.const import (
@@ -43,11 +43,11 @@ async def test_async_setup(hass: HomeAssistant) -> None:
             ALTHERMA_3,
             False,
             {
-                "sensor": 18,
+                "sensor": 21,
                 "binary_sensor": 9,
                 "number": 9,
                 "select": 8,
-                "climate": 1,
+                "climate": 2,
                 "water_heater": 1,
             },
         ),
@@ -55,11 +55,11 @@ async def test_async_setup(hass: HomeAssistant) -> None:
             ALTHERMA_3,
             True,
             {
-                "sensor": 22,
+                "sensor": 25,
                 "binary_sensor": 9,
                 "number": 13,
                 "select": 10,
-                "climate": 1,
+                "climate": 3,
                 "water_heater": 1,
             },
         ),
@@ -67,12 +67,12 @@ async def test_async_setup(hass: HomeAssistant) -> None:
             ALTHERMA_4,
             False,
             {
-                "sensor": 39,
+                "sensor": 42,
                 "binary_sensor": 36,
                 "number": 10,
                 "select": 10,
                 "switch": 4,
-                "climate": 1,
+                "climate": 2,
                 "water_heater": 1,
             },
         ),
@@ -80,12 +80,12 @@ async def test_async_setup(hass: HomeAssistant) -> None:
             ALTHERMA_4,
             True,
             {
-                "sensor": 45,
+                "sensor": 48,
                 "binary_sensor": 37,
                 "number": 16,
                 "select": 11,
-                "switch": 5,
-                "climate": 1,
+                "switch": 7,
+                "climate": 3,
                 "water_heater": 1,
             },
         ),
@@ -135,9 +135,9 @@ async def test_migrate_power_limit_unique_id(hass: HomeAssistant, unit) -> None:
     await hass.config_entries.async_setup(entry.entry_id)
     await hass.async_block_till_done()
 
-    assert entry.minor_version == 8
+    assert entry.minor_version == 9
     migrated = registry.async_get(old.entity_id)
-    assert migrated.unique_id == f"{DEVICE_NAME}_Power_limit_for_Demand_Control"
+    assert migrated.unique_id == f"{entry.entry_id}_Power_limit_for_Demand_Control"
     assert (
         registry.async_get_entity_id(
             "number", DOMAIN, f"{DEVICE_NAME}_ Power_limit_for_Demand_Control"
@@ -165,7 +165,7 @@ async def test_migrate_oldest_entry(hass: HomeAssistant, unit) -> None:
     await setup_entry(hass, entry)
 
     assert entry.state is ConfigEntryState.LOADED
-    assert entry.minor_version == 8
+    assert entry.minor_version == 9
     assert entry.data[CONF_ISAIR2AIR] is False
     assert entry.data[CONF_MAX_POWER] == 20
     assert entry.data[CONF_MAX_WATER_TEMP] == 60
@@ -179,3 +179,40 @@ async def test_migrate_refuses_future_version(hass: HomeAssistant, unit) -> None
     entry = make_entry(ALTHERMA_4, entry_version=2)
     await setup_entry(hass, entry)
     assert entry.state is ConfigEntryState.MIGRATION_ERROR
+
+
+async def test_migrate_device_and_entity(hass: HomeAssistant, unit) -> None:
+    """Preserve registry IDs and names when moving to entry-based identities."""
+    entry = make_entry(minor_version=8, extra_data={CONF_SCAN_INTERVAL: 0})
+    entry.add_to_hass(hass)
+    devices = dr.async_get(hass)
+    old = devices.async_get_or_create(
+        config_entry_id=entry.entry_id, identifiers={(DOMAIN, DEVICE_NAME)}
+    )
+    registry = er.async_get(hass)
+    key = f"{DOMAIN}_altherma4_input_44"
+    entity = registry.async_get_or_create(
+        "sensor", DOMAIN, f"{DEVICE_NAME}_{key}", config_entry=entry,
+        device_id=old.id, suggested_object_id="garden_temperature",
+    )
+    await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    assert entry.unique_id == f"{HOST}:502:1"
+    assert entry.data[CONF_SCAN_INTERVAL] == 30
+    assert devices.async_get(old.id).identifiers == {(DOMAIN, entry.entry_id)}
+    assert registry.async_get(entity.entity_id).device_id == old.id
+    assert registry.async_get(entity.entity_id).unique_id == f"{entry.entry_id}_{key}"
+
+
+async def test_same_name_different_units(hass: HomeAssistant, unit) -> None:
+    """Two units at a gateway have independent devices and entities."""
+    devices = set()
+    for address in (1, 2):
+        entry = make_entry(extra_data={CONF_MODBUS_ADDRESS: address})
+        await setup_entry(hass, entry)
+        registry = er.async_get(hass)
+        key = f"{entry.entry_id}_{DOMAIN}_altherma4_input_44"
+        entity = registry.async_get(registry.async_get_entity_id("sensor", DOMAIN, key))
+        devices.add(entity.device_id)
+    assert None not in devices
+    assert len(devices) == 2

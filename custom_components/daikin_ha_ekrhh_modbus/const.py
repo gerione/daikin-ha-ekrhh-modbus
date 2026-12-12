@@ -113,8 +113,8 @@ ALTHERMA_3_INPUT_BINARY = [
     [53,"Space heating/cooling normal operation",f"{DOMAIN}_altherma3_input_53","INT16",None,None,],
 ]
 
-# Raw register values meaning "not available" (32765) or "not supported" (32767).
-UNAVAILABLE_RAW_VALUES = (32765, 32767)
+# Waiting for value, unavailable in this configuration, or unsupported.
+UNAVAILABLE_RAW_VALUES = (32765, 32766, 32767)
 # Sub code value reported when the abnormality has no sub code.
 NO_SUB_CODE = 32766
 

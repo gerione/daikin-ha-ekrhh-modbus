@@ -51,6 +51,9 @@ def limited_max(entry_data, key: str, default):
         f"{DOMAIN}_altherma3_holding_57": entry_data[CONF_MAX_POWER],
         f"{DOMAIN}_altherma3_holding_58": entry_data[CONF_MAX_POWER],
         f"{DOMAIN}_altherma3_holding_10": entry_data[CONF_MAX_WATER_TEMP],
+        f"{DOMAIN}_altherma4_holding_10": entry_data[CONF_MAX_WATER_TEMP],
+        f"{DOMAIN}_altherma4_holding_14": entry_data[CONF_MAX_WATER_TEMP],
+        f"{DOMAIN}_altherma4_holding_16": entry_data[CONF_MAX_WATER_TEMP],
         f"{DOMAIN}_altherma4_holding_58": entry_data[CONF_MAX_POWER],
         "Power_limit_for_Demand_Control": entry_data[CONF_MAX_POWER],
     }
@@ -69,10 +72,10 @@ class DaikinEKRHHEntity(CoordinatorEntity[DaikinEKRHHModbusHub]):
         self._key = key
         self._attr_icon = icon
         self._attr_translation_key = translation_key_for(key)
-        # Kept as-is so existing entities keep their registry entries.
-        self._attr_unique_id = f"{device_name}_{key}"
+        entry_id = hub.config_entry.entry_id
+        self._attr_unique_id = f"{entry_id}_{key}"
         self._attr_device_info = DeviceInfo(
-            identifiers={(DOMAIN, device_name)},
+            identifiers={(DOMAIN, entry_id)},
             name=device_name,
             manufacturer=ATTR_MANUFACTURER,
         )

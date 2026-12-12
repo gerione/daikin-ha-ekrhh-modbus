@@ -129,6 +129,10 @@ class DaikinEKRHHWaterHeater(DaikinEKRHHEntity, WaterHeaterEntity):
     async def async_set_temperature(self, **kwargs) -> None:
         """Set the reheat setpoint."""
         temperature = kwargs[ATTR_TEMPERATURE]
+        if not self.min_temp <= temperature <= self.max_temp:
+            raise HomeAssistantError(
+                f"Hot water temperature must be between {self.min_temp} and {self.max_temp} °C"
+            )
         if not await self._hub.async_write_value(
             self._target_address, self._target_format, temperature
         ):

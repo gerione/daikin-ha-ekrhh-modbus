@@ -3,13 +3,15 @@
 from unittest.mock import patch
 
 import pytest
+import voluptuous as vol
 from modbus_connection import ModbusConnectionError
 
 from homeassistant.config_entries import SOURCE_USER
-from homeassistant.const import CONF_HOST, CONF_NAME, CONF_PORT
+from homeassistant.const import CONF_HOST, CONF_NAME, CONF_PORT, CONF_SCAN_INTERVAL
 from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType
 
+from custom_components.daikin_ha_ekrhh_modbus.config_flow import DATA_SCHEMA, OPTIONS_SCHEMA
 from custom_components.daikin_ha_ekrhh_modbus.const import (
     CONF_ADDITIONAL_ZONE,
     CONF_ALTHERMA_VERSION,
@@ -59,8 +61,8 @@ async def test_user_flow_creates_entry(hass: HomeAssistant, unit, host) -> None:
     assert result["type"] is FlowResultType.CREATE_ENTRY
     assert result["title"] == DEVICE_NAME
     assert result["data"][CONF_HOST] == host
-    assert result["result"].unique_id == host
-    assert result["result"].minor_version == 8
+    assert result["result"].unique_id == f"{host}:502:1"
+    assert result["result"].minor_version == 9
 
 
 async def test_user_flow_rejects_invalid_host(hass: HomeAssistant, unit) -> None:
@@ -115,6 +117,7 @@ async def test_options_flow_updates_connection(hass: HomeAssistant, unit) -> Non
     )
     assert result["type"] is FlowResultType.CREATE_ENTRY
     assert entry.data[CONF_HOST] == "192.168.1.60"
+    assert entry.unique_id == "192.168.1.60:502:1"
     assert entry.data[CONF_MAX_POWER] == 10
     assert entry.data[CONF_NAME] == DEVICE_NAME
     # Entries made before the option existed get the neutral default.
@@ -149,3 +152,33 @@ async def test_options_flow_cannot_connect(hass: HomeAssistant, unit) -> None:
     assert result["type"] is FlowResultType.FORM
     assert result["errors"] == {"base": "cannot_connect"}
     assert entry.data[CONF_HOST] == HOST
+
+
+@pytest.mark.parametrize("schema", [DATA_SCHEMA, OPTIONS_SCHEMA])
+@pytest.mark.parametrize("field,value", [
+    (CONF_PORT, 0), (CONF_PORT, 65536), (CONF_SCAN_INTERVAL, 0), (CONF_SCAN_INTERVAL, -1)
+])
+def test_invalid_connection_settings(schema, field, value):
+    data = entry_data()
+    data.pop(CONF_NAME)
+    schema(data)
+    with pytest.raises(vol.Invalid):
+        schema({**data, field: value})
+
+
+async def test_multiple_units_and_duplicate_options(hass: HomeAssistant, unit):
+    first = make_entry()
+    await setup_entry(hass, first)
+    start = await _start(hass)
+    result = await hass.config_entries.flow.async_configure(
+        start["flow_id"], {**USER_INPUT, CONF_MODBUS_ADDRESS: 2}
+    )
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    options = entry_data()
+    options.pop(CONF_NAME)
+    start = await hass.config_entries.options.async_init(first.entry_id)
+    result = await hass.config_entries.options.async_configure(
+        start["flow_id"], {**options, CONF_MODBUS_ADDRESS: 2}
+    )
+    assert result["errors"] == {"base": "already_configured"}
+    assert first.unique_id == f"{HOST}:502:1"

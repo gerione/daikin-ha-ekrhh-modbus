@@ -267,3 +267,16 @@ async def test_no_additional_zone_offset_by_default(hass: HomeAssistant, unit) -
             entity_id(hass, "climate", "main_zone_lwt_offset"),
         ]
     )
+
+
+@pytest.mark.parametrize("low,high", [(15, 17), (29, 30)])
+async def test_auto_validates_both_before_writing(hass, altherma4_heating, low, high):
+    altherma4_heating.set_holding(3, 0)
+    await setup_entry(hass, make_entry())
+    climate = entity_id(hass, "climate", "main_zone")
+    with pytest.raises(HomeAssistantError):
+        await _call(
+            hass, SERVICE_SET_TEMPERATURE, climate,
+            target_temp_low=low, target_temp_high=high,
+        )
+    assert altherma4_heating.writes == []

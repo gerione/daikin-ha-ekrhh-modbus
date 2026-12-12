@@ -23,6 +23,7 @@ from homeassistant.const import (
     STATE_ON,
 )
 from homeassistant.core import HomeAssistant
+from homeassistant.exceptions import HomeAssistantError
 
 from .conftest import AIR2AIR, ALTHERMA_3, ALTHERMA_4, entity_id, make_entry, setup_entry
 
@@ -101,12 +102,13 @@ async def test_rejected_write_logs_device_response(
     # The device echoed address 2 with value 0 instead of the requested 1.
     error.__cause__ = _InvalidResponse(bytes.fromhex("0600020000"))
     unit.error = error
-    await hass.services.async_call(
-        SELECT_DOMAIN,
-        SERVICE_SELECT_OPTION,
-        {ATTR_ENTITY_ID: mode, ATTR_OPTION: "Heating"},
-        blocking=True,
-    )
+    with pytest.raises(HomeAssistantError):
+        await hass.services.async_call(
+            SELECT_DOMAIN,
+            SERVICE_SELECT_OPTION,
+            {ATTR_ENTITY_ID: mode, ATTR_OPTION: "Heating"},
+            blocking=True,
+        )
     assert "Could not write 1 to register 2" in caplog.text
     assert "device responded with 06 00 02 00 00: address 2, value 0" in caplog.text
 
@@ -172,3 +174,28 @@ async def test_number_readback_wins(hass: HomeAssistant, unit, monkeypatch) -> N
     monkeypatch.setattr(unit, "write_register", clamp)
     await _set_number(hass, number, 22)
     assert float(hass.states.get(number).state) == 20
+
+
+async def test_additional_schedules_and_limits(hass: HomeAssistant, unit):
+    await setup_entry(hass, make_entry(ALTHERMA_4, additional_zone=True))
+    for register in (10, 14, 16):
+        number = entity_id(hass, "number", f"altherma4_holding_{register}")
+        assert hass.states.get(number).attributes[ATTR_MAX] == 55
+    for coil in (6, 7):
+        switch = entity_id(hass, "switch", f"altherma4_coil_{coil}")
+        await hass.services.async_call(
+            SWITCH_DOMAIN, SERVICE_TURN_ON, {ATTR_ENTITY_ID: switch}, blocking=True
+        )
+    assert unit.writes == [("coil", 5, True), ("coil", 6, True)]
+
+
+async def test_number_and_switch_failures(hass: HomeAssistant, unit):
+    await setup_entry(hass, make_entry())
+    unit.error = ModbusProtocolError("write rejected")
+    with pytest.raises(HomeAssistantError):
+        await _set_number(hass, entity_id(hass, "number", "altherma4_holding_10"), 50)
+    switch = entity_id(hass, "switch", "altherma4_coil_1")
+    with pytest.raises(HomeAssistantError):
+        await hass.services.async_call(
+            SWITCH_DOMAIN, SERVICE_TURN_ON, {ATTR_ENTITY_ID: switch}, blocking=True
+        )

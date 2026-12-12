@@ -1,3 +1,4 @@
+import ipaddress
 import logging
 
 from modbus_connection import ModbusTcpParams
@@ -6,13 +7,14 @@ from homeassistant.components.modbus import async_get_unit
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import CONF_NAME, CONF_HOST, CONF_PORT, CONF_SCAN_INTERVAL
 from homeassistant.core import HomeAssistant, callback
-from homeassistant.helpers import config_validation as cv, entity_registry as er
+from homeassistant.helpers import config_validation as cv, device_registry as dr, entity_registry as er
 from .coordinator import DaikinEKRHHModbusHub
 
 from .const import (
     DOMAIN,
     CONF_MODBUS_ADDRESS,
     DEFAULT_MODBUS_ADDRESS,
+    DEFAULT_SCAN_INTERVAL,
     CONF_MAX_POWER,
     CONF_MAX_WATER_TEMP,
     CONF_ADDITIONAL_ZONE,
@@ -38,6 +40,17 @@ PLATFORMS = [
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 
 type DaikinEKRHHConfigEntry = ConfigEntry[DaikinEKRHHModbusHub]
+
+
+def connection_id(data) -> str:
+    """Identify a Modbus unit independently of its display name."""
+    host = data[CONF_HOST]
+    try:
+        host = str(ipaddress.ip_address(host))
+    except ValueError:
+        host = host.lower().rstrip(".")
+    unit = data.get(CONF_MODBUS_ADDRESS, DEFAULT_MODBUS_ADDRESS)
+    return f"{host}:{data[CONF_PORT]}:{unit}"
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: DaikinEKRHHConfigEntry):
@@ -82,7 +95,6 @@ async def async_unload_entry(hass: HomeAssistant, entry: DaikinEKRHHConfigEntry)
     return await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
 
 
-# Example migration function
 async def async_migrate_entry(hass, config_entry: ConfigEntry):
     """Migrate old entry."""
     _LOGGER.debug(
@@ -140,8 +152,44 @@ async def async_migrate_entry(hass, config_entry: ConfigEntry):
         if config_entry.minor_version < 8:
             new_data.setdefault(CONF_CLIMATE_CONTROL, DEFAULT_CLIMATE_CONTROL)
 
+        if config_entry.minor_version < 9:
+            if new_data.get(CONF_SCAN_INTERVAL, 0) < 1:
+                new_data[CONF_SCAN_INTERVAL] = DEFAULT_SCAN_INTERVAL
+            uid = connection_id(new_data)
+            if any(
+                other.entry_id != config_entry.entry_id and other.unique_id == uid
+                for other in hass.config_entries.async_entries(DOMAIN)
+            ):
+                _LOGGER.error("Modbus unit %s is already configured", uid)
+                return False
+
+            name = new_data[CONF_NAME]
+            entry_id = config_entry.entry_id
+
+            @callback
+            def _migrate_identity(entity: er.RegistryEntry):
+                if entity.unique_id.startswith(f"{name}_"):
+                    key = entity.unique_id.removeprefix(f"{name}_")
+                    return {"new_unique_id": f"{entry_id}_{key}"}
+                return None
+
+            await er.async_migrate_entries(hass, entry_id, _migrate_identity)
+            devices = dr.async_get(hass)
+            legacy = (DOMAIN, name)
+            for device in dr.async_entries_for_config_entry(devices, entry_id):
+                if legacy not in device.identifiers:
+                    continue
+                devices.async_update_device(
+                    device.id,
+                    new_identifiers=(device.identifiers - {legacy}) | {(DOMAIN, entry_id)},
+                )
+
         hass.config_entries.async_update_entry(
-            config_entry, data=new_data, minor_version=8, version=1
+            config_entry,
+            data=new_data,
+            unique_id=connection_id(new_data),
+            minor_version=9,
+            version=1,
         )
 
     _LOGGER.debug(

@@ -135,22 +135,23 @@ class _ZoneClimate(DaikinEKRHHEntity, ClimateEntity):
             return self._value(self._setpoints[HVACMode.COOL].key)
         return None
 
+    def _mode_limits(self, mode: HVACMode) -> tuple[float, float]:
+        setpoint = self._setpoints[mode]
+        low, high = setpoint.default_limits
+        if setpoint.limit_keys:
+            reported_low, reported_high = map(self._value, setpoint.limit_keys)
+            if reported_low is not None:
+                low = reported_low
+            if reported_high is not None:
+                high = reported_high
+        return low, high
+
     def _limits(self) -> list[tuple[float, float]]:
-        """Return the setpoint limits of the setpoints in use."""
+        """Show the combined range in Auto, but enforce each limit on write."""
         operation = self._operation
-        modes = [operation] if operation in self._setpoints else list(self._setpoints)
-        limits = []
-        for mode in modes:
-            setpoint = self._setpoints[mode]
-            low, high = setpoint.default_limits
-            if setpoint.limit_keys:
-                reported_low, reported_high = map(self._value, setpoint.limit_keys)
-                if reported_low is not None:
-                    low = reported_low
-                if reported_high is not None:
-                    high = reported_high
-            limits.append((low, high))
-        return limits
+        if operation in self._setpoints:
+            return [self._mode_limits(operation)]
+        return [self._mode_limits(mode) for mode in self._setpoints]
 
     @property
     def min_temp(self) -> float:
@@ -175,16 +176,30 @@ class _ZoneClimate(DaikinEKRHHEntity, ClimateEntity):
 
     async def async_set_temperature(self, **kwargs) -> None:
         """Set the setpoint of the current mode, or both in Auto."""
-        if (hvac_mode := kwargs.get(ATTR_HVAC_MODE)) is not None:
-            await self.async_set_hvac_mode(hvac_mode)
+        hvac_mode = kwargs.get(ATTR_HVAC_MODE)
+        operation = self._operation if hvac_mode in (None, HVACMode.OFF) else hvac_mode
+        targets = {
+            HVACMode.HEAT: kwargs.get(ATTR_TARGET_TEMP_LOW),
+            HVACMode.COOL: kwargs.get(ATTR_TARGET_TEMP_HIGH),
+        }
         if (temperature := kwargs.get(ATTR_TEMPERATURE)) is not None:
-            operation = self._operation
-            mode = operation if operation in self._setpoints else HVACMode.HEAT
-            await self._async_write_setpoint(mode, temperature)
-        if (low := kwargs.get(ATTR_TARGET_TEMP_LOW)) is not None:
-            await self._async_write_setpoint(HVACMode.HEAT, low)
-        if (high := kwargs.get(ATTR_TARGET_TEMP_HIGH)) is not None:
-            await self._async_write_setpoint(HVACMode.COOL, high)
+            if operation not in self._setpoints:
+                raise HomeAssistantError("Specify heating and cooling targets in Auto")
+            targets[operation] = temperature
+
+        # Validate the entire request before changing power, mode or either target.
+        for mode, value in targets.items():
+            if value is not None:
+                low, high = self._mode_limits(mode)
+                if not low <= value <= high:
+                    raise HomeAssistantError(
+                        f"{mode} setpoint must be between {low} and {high} °C"
+                    )
+        if hvac_mode is not None:
+            await self.async_set_hvac_mode(hvac_mode)
+        for mode, value in targets.items():
+            if value is not None:
+                await self._async_write_setpoint(mode, value)
         await self._async_done()
 
 

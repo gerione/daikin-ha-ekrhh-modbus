@@ -1,4 +1,6 @@
-import logging
+from homeassistant.components.select import SelectEntity
+from homeassistant.const import CONF_NAME
+from homeassistant.exceptions import HomeAssistantError
 
 from .const import (
     ALTHERMA_3_HOLDING_SELECT,
@@ -8,13 +10,6 @@ from .const import (
     DAIKIN_A2A_SELECT_TYPES,
 )
 from .entity import DaikinEKRHHEntity
-
-from homeassistant.const import CONF_NAME
-from homeassistant.components.select import (
-    SelectEntity,
-)
-
-_LOGGER = logging.getLogger(__name__)
 
 
 async def async_setup_entry(hass, entry, async_add_entities) -> None:
@@ -67,7 +62,7 @@ def get_key(my_dict, search):
 
 
 class DaikinHAEKRHHModbusSelect(DaikinEKRHHEntity, SelectEntity):
-    """Representation of an daikin_ekrhh Modbus select."""
+    """Represent a writable Modbus selection."""
 
     def __init__(self, device_name, hub, key, register, options, icon) -> None:
         """Initialize the selector."""
@@ -79,19 +74,15 @@ class DaikinHAEKRHHModbusSelect(DaikinEKRHHEntity, SelectEntity):
 
     @property
     def current_option(self) -> str | None:
-        index = self._hub.data.get(self._key)
-        if index is not None and 0 <= index < len(self.options):
-            return self.options[index]
-        return None  # or return some default value
-
-    def get_options(self):
-        return list(self._option_dict.values())
+        return self._option_dict.get(self._hub.data.get(self._key))
 
     async def async_select_option(self, option: str) -> None:
         """Change the selected option."""
         new_mode = get_key(self._option_dict, option)
-        if await self._hub.async_write_register(self._register, new_mode):
-            self._hub.data[self._key] = new_mode
-
-        await self.coordinator.async_request_refresh()
+        if new_mode is None or not await self._hub.async_write_register(
+            self._register, new_mode
+        ):
+            raise HomeAssistantError(f"Could not select {option} for {self._key}")
+        self._hub.data[self._key] = new_mode
         self.async_write_ha_state()
+        await self.coordinator.async_request_refresh()

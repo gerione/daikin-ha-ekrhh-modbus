@@ -270,3 +270,19 @@ async def test_composite_register_recovery(hass: HomeAssistant, unit) -> None:
     await refresh(hass, entry)
     assert hass.states.get(climate).attributes["current_temperature"] == 22
     assert hass.states.get(heater).attributes["current_temperature"] == 49
+
+
+async def test_air2air_unavailable_and_recovery(hass, unit):
+    entry = make_entry(AIR2AIR)
+    unit.set_holding(1001, 32765)
+    unit.set_holding(1002, 32767)
+    await setup_entry(hass, entry)
+    mode = entity_id(hass, "select", "A2A_Smart_Grid_operation_mode", prefixed=False)
+    limit = entity_id(hass, "number", "Power_limit_for_Demand_Control", prefixed=False)
+    assert hass.states.get(mode).state == STATE_UNAVAILABLE
+    assert hass.states.get(limit).state == STATE_UNAVAILABLE
+    unit.set_holding(1001, 0)
+    unit.set_holding(1002, 250)
+    await refresh(hass, entry)
+    assert hass.states.get(mode).state == "Free"
+    assert float(hass.states.get(limit).state) == 2.5

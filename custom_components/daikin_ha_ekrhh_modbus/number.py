@@ -1,4 +1,6 @@
-import logging
+from homeassistant.components.number import NumberEntity
+from homeassistant.const import CONF_NAME
+from homeassistant.exceptions import HomeAssistantError
 
 from .const import (
     ALTHERMA_3_HOLDING,
@@ -8,14 +10,6 @@ from .const import (
     DAIKIN_A2A_NUMBER_TYPES,
 )
 from .entity import DaikinEKRHHEntity, limited_max
-
-
-from homeassistant.const import CONF_NAME
-from homeassistant.components.number import (
-    NumberEntity,
-)
-
-_LOGGER = logging.getLogger(__name__)
 
 
 async def async_setup_entry(hass, entry, async_add_entities) -> None:
@@ -63,7 +57,7 @@ async def async_setup_entry(hass, entry, async_add_entities) -> None:
 
 
 class DaikinEKRHHNumber(DaikinEKRHHEntity, NumberEntity):
-    """Representation of an DaikinEKRHH Modbus number."""
+    """Represent a writable Modbus number."""
 
     def __init__(self, device_name, hub, key, register, fmt, attrs, icon) -> None:
         """Initialize the number."""
@@ -78,16 +72,15 @@ class DaikinEKRHHNumber(DaikinEKRHHEntity, NumberEntity):
             self._attr_native_unit_of_measurement = attrs["unit"]
 
     @property
-    def native_value(self) -> float:
-        if self._key in self._hub.data:
-            return self._hub.data[self._key]
-        return 0.0
+    def native_value(self) -> float | None:
+        return self._value(self._key)
 
     async def async_set_native_value(self, value: float) -> None:
-        """Change the selected value."""
+        """Write a value within the configured range."""
+        if not self.native_min_value <= value <= self.native_max_value:
+            raise HomeAssistantError(f"Value {value} outside limits for {self._key}")
         if not await self._hub.async_write_value(self._register, self._fmt, value):
-            _LOGGER.error(f"Could not write value {value} to {self._key}")
-            return
+            raise HomeAssistantError(f"Could not write {value} to {self._key}")
         self._hub.data[self._key] = value
         self.async_write_ha_state()
         await self.coordinator.async_request_refresh()

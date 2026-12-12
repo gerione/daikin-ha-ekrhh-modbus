@@ -27,6 +27,14 @@ Requires Home Assistant 2026.9 or newer. The connection to the gateway is handle
 ### Manually
 You can install the code manually by copying the Daikin_EKRHH_Modbus folder and all of its contents into your Home Assistant's custom_components folder. 
 
+## Connection and control settings
+
+Each combination of host, TCP port (1–65535) and Modbus unit address (1–247) can be configured once. Units sharing a gateway can use different addresses. Edit the existing entry to change its connection while keeping its entity IDs. The polling interval must be at least one second.
+
+The maximum domestic hot water temperature limits reheat on both Altherma models and also limits boost and manual heat-up on Altherma 4. It does not change the unit's existing setpoints. In Auto mode, both climate targets are checked against their own limits before either is written.
+
+Enabling the additional zone on Altherma 4 also exposes its heating and cooling schedule switches. A rejected write raises a Home Assistant error so automations can handle the failure.
+
 ## Daikin Altherma 3 settings
 ### Working modes
 EKRHH supports 3 modes. 

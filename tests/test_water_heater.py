@@ -49,7 +49,7 @@ async def test_state(hass: HomeAssistant, altherma4_dhw) -> None:
     assert state.attributes[ATTR_CURRENT_TEMPERATURE] == 48.0
     assert state.attributes[ATTR_TEMPERATURE] == 50
     assert state.attributes[ATTR_MIN_TEMP] == 30
-    assert state.attributes[ATTR_MAX_TEMP] == 85
+    assert state.attributes[ATTR_MAX_TEMP] == 55
 
 
 async def test_operation_modes(hass: HomeAssistant, altherma4_dhw) -> None:
