@@ -6,7 +6,7 @@ from homeassistant.components.water_heater import (
     WaterHeaterEntity,
     WaterHeaterEntityFeature,
 )
-from homeassistant.const import ATTR_TEMPERATURE, CONF_NAME, STATE_OFF, UnitOfTemperature
+from homeassistant.const import ATTR_TEMPERATURE, STATE_OFF, UnitOfTemperature
 from homeassistant.exceptions import HomeAssistantError
 
 from .const import WATER_HEATER_ENTITY, WATER_HEATER_REGISTERS
@@ -18,7 +18,7 @@ async def async_setup_entry(hass, entry, async_add_entities):
     if hub._is_air2air:
         return True
     async_add_entities(
-        [DaikinEKRHHWaterHeater(entry.data[CONF_NAME], hub, entry.data)]
+        [DaikinEKRHHWaterHeater(entry.title, hub, entry.options)]
     )
     return True
 
@@ -34,7 +34,7 @@ class DaikinEKRHHWaterHeater(DaikinEKRHHEntity, WaterHeaterEntity):
     )
     _attr_temperature_unit = UnitOfTemperature.CELSIUS
 
-    def __init__(self, device_name, hub, entry_data) -> None:
+    def __init__(self, device_name, hub, options) -> None:
         """Initialize the water heater."""
         super().__init__(device_name, hub, WATER_HEATER_ENTITY[1])
         version = hub.altherma_version
@@ -47,7 +47,7 @@ class DaikinEKRHHWaterHeater(DaikinEKRHHEntity, WaterHeaterEntity):
         row = holding_info(self._target_key)
         self._target_format = row[3]
         self._attr_min_temp = row[6]["min"]
-        self._attr_max_temp = limited_max(entry_data, self._target_key, row[6]["max"])
+        self._attr_max_temp = limited_max(options, self._target_key, row[6]["max"])
 
         power_kind, power_register = registers["power"]
         self._power_is_coil = power_kind == "coil"

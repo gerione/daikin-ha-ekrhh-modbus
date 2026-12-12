@@ -12,6 +12,11 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.translation import async_get_translations
 
+from custom_components.daikin_ha_ekrhh_modbus.config_flow import (
+    CONNECTION_SCHEMA,
+    DATA_SCHEMA,
+    OPTIONS_SCHEMA,
+)
 from custom_components.daikin_ha_ekrhh_modbus.const import DOMAIN
 
 from .conftest import AIR2AIR, ALTHERMA_3, ALTHERMA_4, make_entry, setup_entry
@@ -29,6 +34,24 @@ def test_english_translation_matches_strings() -> None:
     assert _load(COMPONENT / "translations" / "en.json") == _load(
         COMPONENT / "strings.json"
     )
+
+
+@pytest.mark.parametrize("language", ["en", "de"])
+@pytest.mark.parametrize(
+    ("section", "step", "schema"),
+    [
+        ("config", "user", DATA_SCHEMA),
+        ("config", "reconfigure", CONNECTION_SCHEMA),
+        ("options", "init", OPTIONS_SCHEMA),
+    ],
+)
+def test_form_descriptions(language, section, step, schema) -> None:
+    """Every field shown in the UI has a label and help text in both languages."""
+    strings = _load(COMPONENT / "translations" / f"{language}.json")
+    form = strings[section]["step"][step]
+    for key in ("data", "data_description"):
+        assert set(form[key]) == set(schema.schema)
+        assert all(text.strip() for text in form[key].values())
 
 
 def test_german_translation_coverage() -> None:

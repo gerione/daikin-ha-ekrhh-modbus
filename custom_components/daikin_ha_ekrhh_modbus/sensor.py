@@ -20,7 +20,6 @@ from .const import (
 from .entity import DaikinEKRHHEntity, register_key
 
 from homeassistant.const import (
-    CONF_NAME,
     UnitOfPower,
     UnitOfPressure,
     UnitOfTemperature,
@@ -36,7 +35,7 @@ _LOGGER = logging.getLogger(__name__)
 
 
 async def async_setup_entry(hass, entry, async_add_entities):
-    hub_name = entry.data[CONF_NAME]
+    hub_name = entry.title
     hub = entry.runtime_data
 
     entities = []
@@ -64,10 +63,10 @@ async def async_setup_entry(hass, entry, async_add_entities):
                 FAULT_CODE_SENSOR[3],
             )
         )
-        return_offset = entry.data.get(
+        return_offset = entry.options.get(
             CONF_RETURN_WATER_OFFSET, DEFAULT_RETURN_WATER_OFFSET
         )
-        compressor_only = entry.data.get(CONF_COMPRESSOR_ONLY, False)
+        compressor_only = entry.options.get(CONF_COMPRESSOR_ONLY, False)
         entities.extend(
             DaikinEKRHHCalculatedSensor(
                 hub_name, hub, *info, return_offset, compressor_only

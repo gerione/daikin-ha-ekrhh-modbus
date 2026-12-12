@@ -1,5 +1,4 @@
 from homeassistant.components.switch import SwitchDeviceClass, SwitchEntity
-from homeassistant.const import CONF_NAME
 from homeassistant.exceptions import HomeAssistantError
 
 from .const import (
@@ -10,7 +9,7 @@ from .entity import DaikinEKRHHEntity
 
 
 async def async_setup_entry(hass, entry, async_add_entities):
-    hub_name = entry.data[CONF_NAME]
+    hub_name = entry.title
     hub = entry.runtime_data
 
     switch_infos = []

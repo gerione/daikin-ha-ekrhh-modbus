@@ -1,5 +1,4 @@
 from homeassistant.components.number import NumberEntity
-from homeassistant.const import CONF_NAME
 from homeassistant.exceptions import HomeAssistantError
 
 from .const import (
@@ -13,7 +12,7 @@ from .entity import DaikinEKRHHEntity, limited_max
 
 
 async def async_setup_entry(hass, entry, async_add_entities) -> None:
-    hub_name = entry.data[CONF_NAME]
+    hub_name = entry.title
     hub = entry.runtime_data
 
     entities = []
@@ -35,7 +34,7 @@ async def async_setup_entry(hass, entry, async_add_entities) -> None:
                     number_info[2],
                     number_info[0] - 1,
                     number_info[3],
-                    dict(attrs, max=limited_max(entry.data, number_info[2], attrs["max"])),
+                    dict(attrs, max=limited_max(entry.options, number_info[2], attrs["max"])),
                     number_info[5],
                 )
             )
@@ -49,7 +48,7 @@ async def async_setup_entry(hass, entry, async_add_entities) -> None:
                     number_info[1],
                     number_info[2],
                     number_info[3],
-                    dict(attrs, max=limited_max(entry.data, number_info[1], attrs["max"])),
+                    dict(attrs, max=limited_max(entry.options, number_info[1], attrs["max"])),
                     None,  # No icon specified in DAIKIN_A2A_NUMBER_TYPES
                 )
             )

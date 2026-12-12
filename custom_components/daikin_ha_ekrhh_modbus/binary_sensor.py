@@ -8,10 +8,6 @@ from .const import (
 )
 from .entity import DaikinEKRHHEntity
 
-from homeassistant.const import (
-    CONF_NAME,
-)
-
 from homeassistant.components.binary_sensor import (
     BinarySensorEntity,
     BinarySensorDeviceClass,
@@ -21,7 +17,7 @@ _LOGGER = logging.getLogger(__name__)
 
 
 async def async_setup_entry(hass, entry, async_add_entities):
-    hub_name = entry.data[CONF_NAME]
+    hub_name = entry.title
     hub = entry.runtime_data
 
     sensor_infos = []

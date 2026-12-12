@@ -8,7 +8,7 @@ from homeassistant.components.climate import (
     ClimateEntityFeature,
     HVACMode,
 )
-from homeassistant.const import ATTR_TEMPERATURE, CONF_NAME, UnitOfTemperature
+from homeassistant.const import ATTR_TEMPERATURE, UnitOfTemperature
 from homeassistant.exceptions import HomeAssistantError
 
 from .const import (
@@ -33,15 +33,15 @@ async def async_setup_entry(hass, entry, async_add_entities):
     hub = entry.runtime_data
     if hub._is_air2air:
         return True
-    name = entry.data[CONF_NAME]
+    name = entry.title
     # Only the climate entity of the configured control type is created, so the
     # room thermostat one is absent when the zone runs on leaving water.
-    control = entry.data.get(CONF_CLIMATE_CONTROL, DEFAULT_CLIMATE_CONTROL)
+    control = entry.options.get(CONF_CLIMATE_CONTROL, DEFAULT_CLIMATE_CONTROL)
     entities = [
         DaikinEKRHHClimate(name, hub, control),
         DaikinEKRHHOffsetClimate(name, hub, OFFSET_CLIMATE_MAIN),
     ]
-    if entry.data.get(CONF_ADDITIONAL_ZONE, DEFAULT_ADDITIONAL_ZONE):
+    if entry.options.get(CONF_ADDITIONAL_ZONE, DEFAULT_ADDITIONAL_ZONE):
         entities.append(DaikinEKRHHOffsetClimate(name, hub, OFFSET_CLIMATE_ADDITIONAL))
     async_add_entities(entities)
     return True

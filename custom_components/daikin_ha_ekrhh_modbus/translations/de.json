@@ -5,23 +5,47 @@
             "user": {
                 "title": "Modbus-Verbindung zum Daikin HomeHub einrichten",
                 "data": {
-                    "host": "Hostname oder IP-Adresse des Daikin HomeHub",
+                    "host": "Hostname oder IP-Adresse des Gateways",
                     "name": "Gerätename",
                     "port": "TCP-Port",
-                    "modbus_address": "Modbus-Adresse (Geräte-ID)",
+                    "modbus_address": "Modbus-Geräteadresse",
                     "scan_interval": "Abfrageintervall [s]",
                     "altherma_version": "Wärmepumpenmodell",
                     "additional_zone": "Zusatzzone vorhanden",
-                    "is_air_to_air_heatpump": "Luft-Luft-Wärmepumpe",
-                    "max_power": "Maximale elektrische Leistungsaufnahme [kW]",
+                    "max_power": "Maximale Leistungsbegrenzung [kW]",
                     "max_water_temp": "Maximaler Sollwert für die Brauchwassertemperatur [°C]",
                     "climate_control": "Regelung der Hauptzone",
                     "compressor_only": "Wärmeleistung und COP nur bei laufendem Verdichter anzeigen",
                     "return_water_offset": "Korrektur der Rücklauftemperatur [K]"
                 },
                 "data_description": {
-                    "compressor_only": "Bei ausgeschaltetem Verdichter werden Wärmeleistung und COP als „Unbekannt“ angezeigt. Die Temperaturspreizung (ΔT) wird weiterhin berechnet.",
-                    "return_water_offset": "Dieser Wert wird vor der Berechnung von Temperaturspreizung (ΔT), Wärmeleistung und COP zur Rücklauftemperatur addiert. Zeigt der Rücklauffühler bei ausgeschaltetem Verdichter beispielsweise 0,9 K zu viel an, geben Sie −0,9 ein."
+                    "host": "Geben Sie die lokale Adresse des Daikin HomeHub ein. Verwenden Sie für alle Geräte an diesem Gateway denselben Hostnamen oder dieselbe IP-Adresse.",
+                    "name": "Wählen Sie einen Namen, unter dem Sie die Wärmepumpe in Home Assistant erkennen.",
+                    "port": "Geben Sie den am Gateway eingestellten Port ein (1–65535). Der Standardwert ist 502.",
+                    "modbus_address": "Geben Sie die Geräte-ID ein (1–247, Standardwert 1). Jedes Gerät am selben Gateway und Port benötigt eine eigene ID.",
+                    "scan_interval": "Zeit zwischen zwei Registerabfragen. Das Intervall beträgt mindestens eine Sekunde, standardmäßig 30 Sekunden.",
+                    "altherma_version": "Wählen Sie das am Gateway angeschlossene Modell aus. Davon hängt ab, welche Modbus-Register die Integration liest.",
+                    "additional_zone": "Aktivieren Sie diese Option, wenn Ihre Altherma eine zweite Heiz- oder Kühlzone hat.",
+                    "max_power": "Legen Sie die höchste in Home Assistant einstellbare Leistungsgrenze fest (2–20 kW, Standardwert 19 kW). Die aktuelle Geräteeinstellung bleibt unverändert.",
+                    "max_water_temp": "Legen Sie die Obergrenze für das Warmhalten fest (50–80 °C, Standardwert 60 °C). Bei der Altherma 4 gilt sie auch für den Hochleistungsbetrieb und die manuelle Aufheizung.",
+                    "climate_control": "Wählen Sie je nach Regelungsart Ihrer Altherma die Raumtemperatur oder die Vorlauftemperatur.",
+                    "compressor_only": "Standardmäßig deaktiviert. Ist diese Option aktiv und der Verdichter aus, erscheinen Wärmeleistung und COP als „Unbekannt“. Die Temperaturspreizung (ΔT) wird weiterhin berechnet.",
+                    "return_water_offset": "Korrigieren Sie die Rücklauftemperatur für die Berechnung von ΔT, Wärmeleistung und COP um −5 bis +5 K (Standardwert 0 K). Zeigt der Fühler 0,9 K zu viel an, geben Sie −0,9 ein. Der Messwert selbst bleibt unverändert."
+                }
+            },
+            "reconfigure": {
+                "title": "Modbus-Verbindung ändern",
+                "data": {
+                    "host": "Hostname oder IP-Adresse des Gateways",
+                    "port": "TCP-Port",
+                    "modbus_address": "Modbus-Geräteadresse",
+                    "altherma_version": "Wärmepumpenmodell"
+                },
+                "data_description": {
+                    "host": "Geben Sie die lokale Adresse des Daikin HomeHub ein. Verwenden Sie für alle Geräte an diesem Gateway denselben Hostnamen oder dieselbe IP-Adresse.",
+                    "port": "Geben Sie den am Gateway eingestellten Port ein (1–65535). Der Standardwert ist 502.",
+                    "modbus_address": "Geben Sie die Geräte-ID ein (1–247, Standardwert 1). Jedes Gerät am selben Gateway und Port benötigt eine eigene ID.",
+                    "altherma_version": "Wählen Sie das am Gateway angeschlossene Modell aus. Davon hängt ab, welche Modbus-Register die Integration liest."
                 }
             }
         },
@@ -31,42 +55,34 @@
             "cannot_connect": "Die Gerätedaten konnten nicht gelesen werden. Prüfen Sie den Hostnamen oder die IP-Adresse, den TCP-Port und die Modbus-Adresse."
         },
         "abort": {
-            "already_configured": "Dieses Gerät ist bereits eingerichtet."
+            "already_configured": "Dieses Gerät ist bereits eingerichtet.",
+            "reconfigure_successful": "Modbus-Verbindung aktualisiert."
         }
     },
     "options": {
         "flow_title": "Daikin EKRHH Modbus",
         "step": {
             "init": {
-                "title": "Einstellungen für den Daikin HomeHub",
+                "title": "Einstellungen für die Wärmepumpe",
                 "data": {
-                    "host": "Hostname oder IP-Adresse des Daikin HomeHub",
-                    "name": "Gerätename",
-                    "port": "TCP-Port",
-                    "modbus_address": "Modbus-Adresse (Geräte-ID)",
                     "scan_interval": "Abfrageintervall [s]",
-                    "altherma_version": "Wärmepumpenmodell",
                     "additional_zone": "Zusatzzone vorhanden",
-                    "is_air_to_air_heatpump": "Luft-Luft-Wärmepumpe",
-                    "max_power": "Maximale elektrische Leistungsaufnahme [kW]",
+                    "max_power": "Maximale Leistungsbegrenzung [kW]",
                     "max_water_temp": "Maximaler Sollwert für die Brauchwassertemperatur [°C]",
                     "climate_control": "Regelung der Hauptzone",
                     "compressor_only": "Wärmeleistung und COP nur bei laufendem Verdichter anzeigen",
                     "return_water_offset": "Korrektur der Rücklauftemperatur [K]"
                 },
                 "data_description": {
-                    "compressor_only": "Bei ausgeschaltetem Verdichter werden Wärmeleistung und COP als „Unbekannt“ angezeigt. Die Temperaturspreizung (ΔT) wird weiterhin berechnet.",
-                    "return_water_offset": "Dieser Wert wird vor der Berechnung von Temperaturspreizung (ΔT), Wärmeleistung und COP zur Rücklauftemperatur addiert. Zeigt der Rücklauffühler bei ausgeschaltetem Verdichter beispielsweise 0,9 K zu viel an, geben Sie −0,9 ein."
+                    "scan_interval": "Zeit zwischen zwei Registerabfragen. Das Intervall beträgt mindestens eine Sekunde, standardmäßig 30 Sekunden.",
+                    "additional_zone": "Aktivieren Sie diese Option, wenn Ihre Altherma eine zweite Heiz- oder Kühlzone hat.",
+                    "max_power": "Legen Sie die höchste in Home Assistant einstellbare Leistungsgrenze fest (2–20 kW, Standardwert 19 kW). Die aktuelle Geräteeinstellung bleibt unverändert.",
+                    "max_water_temp": "Legen Sie die Obergrenze für das Warmhalten fest (50–80 °C, Standardwert 60 °C). Bei der Altherma 4 gilt sie auch für den Hochleistungsbetrieb und die manuelle Aufheizung.",
+                    "climate_control": "Wählen Sie je nach Regelungsart Ihrer Altherma die Raumtemperatur oder die Vorlauftemperatur.",
+                    "compressor_only": "Standardmäßig deaktiviert. Ist diese Option aktiv und der Verdichter aus, erscheinen Wärmeleistung und COP als „Unbekannt“. Die Temperaturspreizung (ΔT) wird weiterhin berechnet.",
+                    "return_water_offset": "Korrigieren Sie die Rücklauftemperatur für die Berechnung von ΔT, Wärmeleistung und COP um −5 bis +5 K (Standardwert 0 K). Zeigt der Fühler 0,9 K zu viel an, geben Sie −0,9 ein. Der Messwert selbst bleibt unverändert."
                 }
             }
-        },
-        "error": {
-            "invalid_host": "Geben Sie einen gültigen Hostnamen oder eine gültige IP-Adresse ein.",
-            "already_configured": "Dieses Gerät ist bereits eingerichtet.",
-            "cannot_connect": "Die Gerätedaten konnten nicht gelesen werden. Prüfen Sie den Hostnamen oder die IP-Adresse, den TCP-Port und die Modbus-Adresse."
-        },
-        "abort": {
-            "already_configured": "Dieses Gerät ist bereits eingerichtet."
         }
     },
     "entity": {

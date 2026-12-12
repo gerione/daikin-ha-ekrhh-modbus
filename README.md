@@ -2,22 +2,12 @@
 [![GitHub Release](https://img.shields.io/github/v/release/gerione/daikin-ha-ekrhh-modbus)](https://github.com/gerione/daikin-ha-ekrhh-modbus/releases)
 [![License](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
-Integration for the Daikin Home Hub (modbus gateway) for Altherma 3 and Air 2 Air heat pumps. 
+Daikin Modbus connects Home Assistant to a Daikin HomeHub over local Modbus TCP. On Altherma 3 and 4, you can control heating, cooling and domestic hot water, monitor temperatures and power, and track heat output and COP. Altherma 4 support is experimental. Air2Air units support Smart Grid mode and the demand control power limit.
 
-The newest release also adds experimental support for the Altherma 4 heatpump. 
-
-The latest information about the gateway can be found here: [EKRHH Daikin Homepage](https://www.daikin.at/de_at/produktsuche/product.html/EKRHH.html#Installer-reference-guide-documents-b7f056ea11)
-In this document also the modbus registers can be found. 
-## Features
-- **Altherma 3 and 4 support** 
-- **HomeHub Support** 
-- **Real-time monitoring** of heat pump status, temperatures, and energy usage.
-- **Climate control** (set target temperatures, modes, and fan speeds).
-- **Energy tracking** (power consumption, efficiency metrics).
-- **Modbus TCP/RTU** support.
+See the [Daikin EKRHH installer guide](https://www.daikin.at/de_at/produktsuche/product.html/EKRHH.html#Installer-reference-guide-documents-b7f056ea11) for gateway settings and register tables.
 
 ## Installation
-Requires Home Assistant 2026.9 or newer. The connection to the gateway is handled by Home Assistant's built-in Modbus integration, so it can be shared with other integrations talking to the same device.
+Use Home Assistant 2026.11.0 or newer for installation through HACS. Home Assistant's built-in Modbus integration manages the connection, so other integrations can share the gateway.
 
 ### HACS
 1. Ensure [HACS](https://hacs.xyz/) is installed in your Home Assistant.
@@ -25,11 +15,40 @@ Requires Home Assistant 2026.9 or newer. The connection to the gateway is handle
 3. Click **Install** and restart Home Assistant.
 
 ### Manually
-You can install the code manually by copying the Daikin_EKRHH_Modbus folder and all of its contents into your Home Assistant's custom_components folder. 
+Copy the `custom_components/daikin_ha_ekrhh_modbus` folder into your Home Assistant configuration directory under `custom_components`, then restart Home Assistant.
+
+### Add a heat pump
+
+1. Enable Modbus TCP on the gateway. For EKRHH, select use case 3 for Altherma or use case 4 for Air2Air. Note the host, TCP port and unit address.
+2. Go to **Settings → Devices & services → Add integration** and search for **Daikin Modbus**.
+3. Enter the connection details and select the heat pump model. For Altherma, match the zone and control settings to the unit.
+4. Submit the form. Home Assistant checks the connection before adding the entry.
+
+## Removal
+
+To change the gateway address, use **Reconfigure** instead of deleting the entry.
+
+1. Go to **Settings → Devices & services → Daikin Modbus**.
+2. Find the entry for the heat pump you want to remove. Check any automations that use its entities.
+3. Open that entry’s **⋮** menu, select **Delete**, and confirm.
+
+This stops polling for that entry and removes its entities. The heat pump keeps its settings. Other entries and integrations can continue using the gateway.
+
+To uninstall the integration files, first remove **all Daikin Modbus entries**. Then follow the instructions for your installation method and restart Home Assistant.
+
+- **HACS:** Open Daikin Modbus in HACS and select **⋮ → Remove**.
+- **Manual:** Remove only the `custom_components/daikin_ha_ekrhh_modbus` folder from your Home Assistant configuration directory.
 
 ## Connection and control settings
 
-Each combination of host, TCP port (1–65535) and Modbus unit address (1–247) can be configured once. Units sharing a gateway can use different addresses. Edit the existing entry to change its connection while keeping its entity IDs. The polling interval must be at least one second.
+In **Settings → Devices & services → Daikin Modbus**, select the existing entry to make changes.
+
+- Use **Reconfigure** in the entry menu to change the host, TCP port (1–65535), Modbus unit address (1–247) or heat pump model. Home Assistant checks the connection before saving. Changing the network address preserves the entry, device and entity IDs.
+- Use **Options** to change the additional zone, climate control method, polling interval, power and hot water limits, return water correction or compressor setting. You can save preferences while the unit is offline. The polling interval must be at least one second.
+
+Each combination of host, port and unit address can be configured once. Use different unit addresses for multiple units on one gateway. Use the same hostname or IP address consistently, since a hostname and its IP address are treated as different hosts.
+
+Existing entries migrate automatically. You do not need to remove and re-add the integration.
 
 The maximum domestic hot water temperature limits reheat on both Altherma models and also limits boost and manual heat-up on Altherma 4. It does not change the unit's existing setpoints. In Auto mode, both climate targets are checked against their own limits before either is written.
 
@@ -77,6 +96,10 @@ Select the right port at configuration:
 ▪ TLS encryption: 802
 
 On the unit it is possible to set the smart grid setting via HomeHub (if desired).
+
+## Integration quality
+
+The [quality tracker](custom_components/daikin_ha_ekrhh_modbus/quality_scale.yaml) records our assessment against the [Home Assistant integration quality scale](https://contributors.home-assistant.io/core/quality-scale/rules/). Home Assistant classifies this integration as custom. The tracker records completed work, outstanding work and reasons for exemptions.
 
 ## Special thanks
 

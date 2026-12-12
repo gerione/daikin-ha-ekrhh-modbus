@@ -10,11 +10,12 @@ from homeassistant.const import CONF_HOST, CONF_NAME, CONF_PORT, CONF_SCAN_INTER
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_registry as er
 
-from custom_components.daikin_ha_ekrhh_modbus import connection_id
 from custom_components.daikin_ha_ekrhh_modbus.const import (
     CONF_ADDITIONAL_ZONE,
     CONF_ALTHERMA_VERSION,
     CONF_CLIMATE_CONTROL,
+    CONF_RETURN_WATER_OFFSET,
+    CONF_COMPRESSOR_ONLY,
     CONF_MAX_POWER,
     CONF_MAX_WATER_TEMP,
     CONF_MODBUS_ADDRESS,
@@ -111,23 +112,25 @@ def unit() -> FakeModbusUnit:
         yield fake
 
 
-def entry_data(
-    version: str = ALTHERMA_4,
-    additional_zone: bool = False,
-    climate_control: str = "room_thermostat",
-) -> dict:
-    """Return config entry data as the config flow stores it."""
+def entry_data(version: str = ALTHERMA_4) -> dict:
+    """Return only the fields used for communication."""
     return {
-        CONF_NAME: DEVICE_NAME,
         CONF_HOST: HOST,
         CONF_PORT: 502,
         CONF_MODBUS_ADDRESS: 1,
         CONF_ALTHERMA_VERSION: version,
+    }
+
+
+def entry_options(additional_zone=False, climate_control="room_thermostat") -> dict:
+    return {
         CONF_ADDITIONAL_ZONE: additional_zone,
         CONF_CLIMATE_CONTROL: climate_control,
         CONF_SCAN_INTERVAL: 30,
         CONF_MAX_POWER: 15,
         CONF_MAX_WATER_TEMP: 55,
+        CONF_RETURN_WATER_OFFSET: 0.0,
+        CONF_COMPRESSOR_ONLY: False,
     }
 
 
@@ -139,13 +142,25 @@ def make_entry(
     **kwargs,
 ) -> MockConfigEntry:
     """Create a config entry for the given heat pump type."""
-    data = {**entry_data(version, additional_zone, climate_control), **(extra_data or {})}
-    minor = kwargs.pop("minor_version", 9)
+    data = entry_data(version)
+    options = entry_options(additional_zone, climate_control)
+    for key, value in (extra_data or {}).items():
+        (options if key in options else data)[key] = value
+    minor = kwargs.pop("minor_version", 10)
+    unique_id = None
+    if minor < 10:
+        data.update(options)
+        data[CONF_NAME] = DEVICE_NAME
+        options = {}
+        unique_id = data[CONF_HOST]
+        if minor == 9:
+            unique_id = f"{unique_id}:{data[CONF_PORT]}:{data[CONF_MODBUS_ADDRESS]}"
     return MockConfigEntry(
         domain=DOMAIN,
         title=DEVICE_NAME,
-        unique_id=connection_id(data) if minor >= 9 else data[CONF_HOST],
+        unique_id=unique_id,
         data=data,
+        options=kwargs.pop("options", options),
         version=kwargs.pop("entry_version", 1),
         minor_version=minor,
         **kwargs,

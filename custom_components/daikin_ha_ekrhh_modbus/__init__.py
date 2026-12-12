@@ -7,7 +7,12 @@ from homeassistant.components.modbus import async_get_unit
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import CONF_NAME, CONF_HOST, CONF_PORT, CONF_SCAN_INTERVAL
 from homeassistant.core import HomeAssistant, callback
-from homeassistant.helpers import config_validation as cv, device_registry as dr, entity_registry as er
+from homeassistant.helpers import (
+    config_validation as cv,
+    device_registry as dr,
+    entity_registry as er,
+)
+
 from .coordinator import DaikinEKRHHModbusHub
 
 from .const import (
@@ -15,6 +20,12 @@ from .const import (
     CONF_MODBUS_ADDRESS,
     DEFAULT_MODBUS_ADDRESS,
     DEFAULT_SCAN_INTERVAL,
+    DEFAULT_ADDITIONAL_ZONE,
+    DEFAULT_MAX_POWER,
+    DEFAULT_MAX_WATER_TEMP,
+    CONF_RETURN_WATER_OFFSET,
+    DEFAULT_RETURN_WATER_OFFSET,
+    CONF_COMPRESSOR_ONLY,
     CONF_MAX_POWER,
     CONF_MAX_WATER_TEMP,
     CONF_ADDITIONAL_ZONE,
@@ -42,24 +53,43 @@ CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 type DaikinEKRHHConfigEntry = ConfigEntry[DaikinEKRHHModbusHub]
 
 
-def connection_id(data) -> str:
-    """Identify a Modbus unit independently of its display name."""
+OPTION_DEFAULTS = {
+    CONF_ADDITIONAL_ZONE: DEFAULT_ADDITIONAL_ZONE,
+    CONF_CLIMATE_CONTROL: DEFAULT_CLIMATE_CONTROL,
+    CONF_SCAN_INTERVAL: DEFAULT_SCAN_INTERVAL,
+    CONF_MAX_POWER: DEFAULT_MAX_POWER,
+    CONF_MAX_WATER_TEMP: DEFAULT_MAX_WATER_TEMP,
+    CONF_RETURN_WATER_OFFSET: DEFAULT_RETURN_WATER_OFFSET,
+    CONF_COMPRESSOR_ONLY: False,
+}
+
+
+def endpoint(data) -> dict:
+    """Return comparable connection fields, independent of model and name."""
     host = data[CONF_HOST]
     try:
         host = str(ipaddress.ip_address(host))
     except ValueError:
         host = host.lower().rstrip(".")
-    unit = data.get(CONF_MODBUS_ADDRESS, DEFAULT_MODBUS_ADDRESS)
-    return f"{host}:{data[CONF_PORT]}:{unit}"
+    return {
+        CONF_HOST: host,
+        CONF_PORT: data[CONF_PORT],
+        CONF_MODBUS_ADDRESS: data.get(CONF_MODBUS_ADDRESS, DEFAULT_MODBUS_ADDRESS),
+    }
+
+
+def connection_data(data) -> dict:
+    """Only these fields are needed to communicate with a unit."""
+    return {**endpoint(data), CONF_ALTHERMA_VERSION: data[CONF_ALTHERMA_VERSION]}
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: DaikinEKRHHConfigEntry):
     """Set up a daikin_ekrhh mobus."""
     host = entry.data[CONF_HOST]
-    name = entry.data[CONF_NAME]
+    name = entry.title
     port = entry.data[CONF_PORT]
-    scan_interval = entry.data[CONF_SCAN_INTERVAL]
-    additional_zone = entry.data[CONF_ADDITIONAL_ZONE]
+    scan_interval = entry.options[CONF_SCAN_INTERVAL]
+    additional_zone = entry.options[CONF_ADDITIONAL_ZONE]
     altherma_version = entry.data[CONF_ALTHERMA_VERSION]
     is_air2air = altherma_version == "Air2Air (EKRHH)"
 
@@ -107,7 +137,7 @@ async def async_migrate_entry(hass, config_entry: ConfigEntry):
         # This means the user has downgraded from a future version
         return False
 
-    if config_entry.version == 1:
+    if config_entry.version == 1 and config_entry.minor_version < 10:
         new_data = {**config_entry.data}
         if config_entry.minor_version < 2:
             new_data[CONF_ISAIR2AIR] = False
@@ -149,20 +179,7 @@ async def async_migrate_entry(hass, config_entry: ConfigEntry):
                 hass, config_entry.entry_id, _fix_power_limit_id
             )
 
-        if config_entry.minor_version < 8:
-            new_data.setdefault(CONF_CLIMATE_CONTROL, DEFAULT_CLIMATE_CONTROL)
-
         if config_entry.minor_version < 9:
-            if new_data.get(CONF_SCAN_INTERVAL, 0) < 1:
-                new_data[CONF_SCAN_INTERVAL] = DEFAULT_SCAN_INTERVAL
-            uid = connection_id(new_data)
-            if any(
-                other.entry_id != config_entry.entry_id and other.unique_id == uid
-                for other in hass.config_entries.async_entries(DOMAIN)
-            ):
-                _LOGGER.error("Modbus unit %s is already configured", uid)
-                return False
-
             name = new_data[CONF_NAME]
             entry_id = config_entry.entry_id
 
@@ -184,11 +201,20 @@ async def async_migrate_entry(hass, config_entry: ConfigEntry):
                     new_identifiers=(device.identifiers - {legacy}) | {(DOMAIN, entry_id)},
                 )
 
+        # Before 1.10 the options flow duplicated the whole entry. Runtime
+        # settings came from data, so prefer those if the copies disagree.
+        options = {
+            key: new_data.get(key, config_entry.options.get(key, default))
+            for key, default in OPTION_DEFAULTS.items()
+        }
+        if options[CONF_SCAN_INTERVAL] < 1:
+            options[CONF_SCAN_INTERVAL] = DEFAULT_SCAN_INTERVAL
         hass.config_entries.async_update_entry(
             config_entry,
-            data=new_data,
-            unique_id=connection_id(new_data),
-            minor_version=9,
+            data=connection_data(new_data),
+            options=options,
+            unique_id=None,
+            minor_version=10,
             version=1,
         )
 

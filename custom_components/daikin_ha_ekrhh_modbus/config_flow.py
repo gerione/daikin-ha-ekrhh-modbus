@@ -1,4 +1,4 @@
-from . import connection_id
+from . import OPTION_DEFAULTS, connection_data, endpoint
 from .const import (
     CONF_ADDITIONAL_ZONE,
     DOMAIN,
@@ -65,9 +65,8 @@ RETURN_WATER_OFFSET_SELECTOR = NumberSelector(
 PORT = vol.All(int, vol.Range(min=1, max=65535))
 INTERVAL = vol.All(int, vol.Range(min=1))
 
-DATA_SCHEMA = vol.Schema(
+CONNECTION_SCHEMA = vol.Schema(
     {
-        vol.Optional(CONF_NAME, default=DEFAULT_NAME): str,
         vol.Required(CONF_HOST): str,
         vol.Required(CONF_PORT, default=DEFAULT_PORT): PORT,
         vol.Required(CONF_MODBUS_ADDRESS, default=DEFAULT_MODBUS_ADDRESS): vol.All(
@@ -76,6 +75,11 @@ DATA_SCHEMA = vol.Schema(
         vol.Required(CONF_ALTHERMA_VERSION, default=ALTHERMA_VERSIONS[0]): vol.In(
             ALTHERMA_VERSIONS
         ),
+    }
+)
+
+OPTIONS_SCHEMA = vol.Schema(
+    {
         vol.Required(CONF_ADDITIONAL_ZONE, default=DEFAULT_ADDITIONAL_ZONE): bool,
         vol.Required(
             CONF_CLIMATE_CONTROL, default=DEFAULT_CLIMATE_CONTROL
@@ -95,6 +99,15 @@ DATA_SCHEMA = vol.Schema(
 )
 
 
+DATA_SCHEMA = vol.Schema(
+    {
+        vol.Optional(CONF_NAME, default=DEFAULT_NAME): str,
+        **CONNECTION_SCHEMA.schema,
+        **OPTIONS_SCHEMA.schema,
+    }
+)
+
+
 def host_valid(host):
     """Return True if hostname or IP address is valid."""
     try:
@@ -107,8 +120,6 @@ def host_valid(host):
 
 async def async_validate_connection(hass: HomeAssistant, data) -> str | None:
     """Read one register from the gateway, returning an error key on failure."""
-    if not host_valid(data[CONF_HOST]):
-        return "invalid_host"
     params = ModbusTcpParams(host=data[CONF_HOST], port=data[CONF_PORT])
     try:
         async with async_get_temporary_unit(
@@ -124,86 +135,68 @@ async def async_validate_connection(hass: HomeAssistant, data) -> str | None:
     return None
 
 
-OPTIONS_SCHEMA = vol.Schema(
-    {
-        vol.Required(CONF_HOST): str,
-        vol.Required(CONF_PORT): PORT,
-        vol.Required(CONF_MODBUS_ADDRESS): vol.All(int, vol.Range(min=1, max=247)),
-        vol.Required(CONF_ALTHERMA_VERSION): vol.In(ALTHERMA_VERSIONS),
-        vol.Required(CONF_ADDITIONAL_ZONE): bool,
-        vol.Required(CONF_CLIMATE_CONTROL): CLIMATE_CONTROL_SELECTOR,
-        vol.Required(CONF_MAX_POWER): vol.All(int, vol.Range(min=2, max=20)),
-        vol.Required(CONF_MAX_WATER_TEMP): vol.All(int, vol.Range(min=50, max=80)),
-        vol.Required(CONF_SCAN_INTERVAL, default=DEFAULT_SCAN_INTERVAL): INTERVAL,
-        vol.Optional(
-            CONF_RETURN_WATER_OFFSET, default=DEFAULT_RETURN_WATER_OFFSET
-        ): RETURN_WATER_OFFSET_SELECTOR,
-        vol.Optional(CONF_COMPRESSOR_ONLY, default=False): bool,
-    }
-)
-
-
 class OptionsFlowHandler(config_entries.OptionsFlowWithReload):
-    async def async_step_init(
-        self,
-        user_input: dict[str, object] | None = None,
-    ) -> config_entries.ConfigFlowResult:
-        """Manage the options."""
-        errors = {}
+    """Edit preferences independently of the connection."""
+
+    async def async_step_init(self, user_input=None):
         if user_input is not None:
-            uid = connection_id(user_input)
-            if error := await async_validate_connection(self.hass, user_input):
-                errors["base"] = error
-            elif any(
-                other.entry_id != self.config_entry.entry_id and other.unique_id == uid
-                for other in self.hass.config_entries.async_entries(DOMAIN)
-            ):
-                errors["base"] = "already_configured"
-            else:
-                data = {**user_input, CONF_NAME: self.config_entry.data[CONF_NAME]}
-                self.hass.config_entries.async_update_entry(
-                    self.config_entry, data=data, unique_id=uid
-                )
-                return self.async_create_entry(data=data)
+            return self.async_create_entry(data=user_input)
 
         return self.async_show_form(
             step_id="init",
             data_schema=self.add_suggested_values_to_schema(
-                OPTIONS_SCHEMA, user_input or self.config_entry.data
+                OPTIONS_SCHEMA, self.config_entry.options
             ),
-            errors=errors,
         )
 
 
 class DaikinHaEkrhhModbusConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
     """Configure a Daikin Modbus unit."""
 
-    # The schema version of the entries that it creates
-    # Home Assistant will call your migrate method if the version changes
     VERSION = 1
-    MINOR_VERSION = 9
+    MINOR_VERSION = 10
     CONNECTION_CLASS = config_entries.CONN_CLASS_LOCAL_POLL
 
     async def async_step_user(self, user_input=None):
-        errors = {}
+        """Create an entry without using the network address as a unique ID."""
+        return await self._async_connection_step("user", user_input)
 
+    async def async_step_reconfigure(self, user_input=None):
+        """Replace connection details without changing preferences or identity."""
+        return await self._async_connection_step(
+            "reconfigure", user_input, self._get_reconfigure_entry()
+        )
+
+    async def _async_connection_step(self, step_id, user_input, entry=None):
+        errors = {}
         if user_input is not None:
-            valid_host = host_valid(user_input[CONF_HOST])
-            if not valid_host:
+            if not host_valid(user_input[CONF_HOST]):
                 errors[CONF_HOST] = "invalid_host"
             else:
-                await self.async_set_unique_id(connection_id(user_input))
-                self._abort_if_unique_id_configured()
-                if error := await async_validate_connection(self.hass, user_input):
+                data = connection_data(user_input)
+                address = endpoint(data)
+                changed = entry is None or endpoint(entry.data) != address
+                if changed:
+                    self._async_abort_entries_match(address)
+                if error := await async_validate_connection(self.hass, data):
                     errors["base"] = error
-            if not errors:
-                return self.async_create_entry(
-                    title=user_input[CONF_NAME], data=user_input
-                )
+                else:
+                    # Another flow may have claimed this unit during the read.
+                    if changed:
+                        self._async_abort_entries_match(address)
+                    if entry is not None:
+                        return self.async_update_reload_and_abort(entry, data=data)
+                    return self.async_create_entry(
+                        title=user_input[CONF_NAME],
+                        data=data,
+                        options={key: user_input[key] for key in OPTION_DEFAULTS},
+                    )
 
+        schema = DATA_SCHEMA if entry is None else CONNECTION_SCHEMA
+        suggested = user_input if entry is None else user_input or entry.data
         return self.async_show_form(
-            step_id="user",
-            data_schema=self.add_suggested_values_to_schema(DATA_SCHEMA, user_input),
+            step_id=step_id,
+            data_schema=self.add_suggested_values_to_schema(schema, suggested),
             errors=errors,
         )
 

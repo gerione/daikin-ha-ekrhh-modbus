@@ -3,25 +3,49 @@
         "flow_title": "Daikin EKRHH Modbus",
         "step": {
             "user": {
-                "title": "Define your Daikin EKRHH modbus connection",
+                "title": "Set up the Daikin HomeHub Modbus connection",
                 "data": {
-                    "host": "The ip-address of your Daikin EKRHH device",
-                    "name": "The prefix to be used for your Daikin EKRHH sensors",
-                    "port": "The TCP port on which to connect to the Daikin EKRHH",
-                    "modbus_address": "The modbus address (unit ID) of the Daikin unit",
-                    "scan_interval": "The modbus registers polling interval [s]",
+                    "host": "Gateway hostname or IP address",
+                    "name": "Device name",
+                    "port": "TCP port",
+                    "modbus_address": "Modbus unit address",
+                    "scan_interval": "Polling interval [s]",
                     "altherma_version": "Heat pump model",
-                    "additional_zone": "Is there an addtional heating zone present?",
-                    "is_air_to_air_heatpump": "Is it an Air to Air heatpump?",
-                    "max_power": "Maximum power consumption [kW]:",
+                    "additional_zone": "Additional zone installed",
+                    "max_power": "Maximum power limit [kW]",
                     "max_water_temp": "Maximum domestic hot water setpoint [°C]",
-                    "climate_control": "Control the main zone climate entity by",
+                    "climate_control": "Main zone control",
                     "compressor_only": "Report heat output and COP only while the compressor runs",
                     "return_water_offset": "Return water temperature correction [K]"
                 },
                 "data_description": {
-                    "compressor_only": "When enabled, heat output and COP show as unknown while the compressor is off. DeltaT is still calculated.",
-                    "return_water_offset": "Added to the return water temperature before DeltaT, heat generated and COP are calculated. Use a negative value if the return sensor reads too high (e.g. -0.9 if it reads 0.9 K above the leaving water temperature while the compressor is off)."
+                    "host": "Use the local address of the Daikin HomeHub. Use the same hostname or IP address for all units on this gateway.",
+                    "name": "Choose a name to identify this heat pump in Home Assistant.",
+                    "port": "Enter the port configured on the gateway (1–65535). The default is 502.",
+                    "modbus_address": "Enter the unit ID (1–247). The default is 1. Each unit on the same gateway and port needs a different ID.",
+                    "scan_interval": "Seconds between register reads. The minimum is 1 second and the default is 30 seconds.",
+                    "altherma_version": "Select the model connected to the gateway. This determines which Modbus registers the integration reads.",
+                    "additional_zone": "Enable this if your Altherma has a second heating or cooling zone.",
+                    "max_power": "Set the highest power limit you can request from Home Assistant (2–20 kW, default 19 kW). Saving this option leaves the current device setting unchanged.",
+                    "max_water_temp": "Choose an upper limit for reheat (50–80 °C, default 60 °C). On Altherma 4 this also limits boost and manual heat-up.",
+                    "climate_control": "Select room temperature or leaving water temperature to match the control method configured on the Altherma.",
+                    "compressor_only": "Off by default. When enabled, heat output and COP show as unknown while the compressor is stopped. ΔT is still calculated.",
+                    "return_water_offset": "Adjust the return temperature used for ΔT, heat output and COP by −5 to +5 K (default 0 K). If the sensor reads 0.9 K too high, enter −0.9. The raw reading stays unchanged."
+                }
+            },
+            "reconfigure": {
+                "title": "Change Modbus connection",
+                "data": {
+                    "host": "Gateway hostname or IP address",
+                    "port": "TCP port",
+                    "modbus_address": "Modbus unit address",
+                    "altherma_version": "Heat pump model"
+                },
+                "data_description": {
+                    "host": "Use the local address of the Daikin HomeHub. Use the same hostname or IP address for all units on this gateway.",
+                    "port": "Enter the port configured on the gateway (1–65535). The default is 502.",
+                    "modbus_address": "Enter the unit ID (1–247). The default is 1. Each unit on the same gateway and port needs a different ID.",
+                    "altherma_version": "Select the model connected to the gateway. This determines which Modbus registers the integration reads."
                 }
             }
         },
@@ -31,42 +55,34 @@
             "cannot_connect": "Could not read from the Daikin unit. Check the host, port and modbus address."
         },
         "abort": {
-            "already_configured": "Device is already configured"
+            "already_configured": "Device is already configured",
+            "reconfigure_successful": "Modbus connection updated."
         }
     },
     "options": {
         "flow_title": "Daikin EKRHH Modbus",
         "step": {
             "init": {
-                "title": "Define your Daikin EKRHH modbus connection",
+                "title": "Heat pump preferences",
                 "data": {
-                    "host": "The ip-address of your Daikin EKRHH device",
-                    "name": "The prefix to be used for your Daikin EKRHH sensors",
-                    "port": "The TCP port on which to connect to the Daikin EKRHH",
-                    "modbus_address": "The modbus address (unit ID) of the Daikin unit",
-                    "scan_interval": "The modbus registers polling interval [s]",
-                    "altherma_version": "Heat pump model",
-                    "additional_zone": "Is there an addtional heating zone present?",
-                    "is_air_to_air_heatpump": "Is it an Air to Air heatpump?",
-                    "max_power": "Maximum power consumption [kW]:",
+                    "scan_interval": "Polling interval [s]",
+                    "additional_zone": "Additional zone installed",
+                    "max_power": "Maximum power limit [kW]",
                     "max_water_temp": "Maximum domestic hot water setpoint [°C]",
-                    "climate_control": "Control the main zone climate entity by",
+                    "climate_control": "Main zone control",
                     "compressor_only": "Report heat output and COP only while the compressor runs",
                     "return_water_offset": "Return water temperature correction [K]"
                 },
                 "data_description": {
-                    "compressor_only": "When enabled, heat output and COP show as unknown while the compressor is off. DeltaT is still calculated.",
-                    "return_water_offset": "Added to the return water temperature before DeltaT, heat generated and COP are calculated. Use a negative value if the return sensor reads too high (e.g. -0.9 if it reads 0.9 K above the leaving water temperature while the compressor is off)."
+                    "scan_interval": "Seconds between register reads. The minimum is 1 second and the default is 30 seconds.",
+                    "additional_zone": "Enable this if your Altherma has a second heating or cooling zone.",
+                    "max_power": "Set the highest power limit you can request from Home Assistant (2–20 kW, default 19 kW). Saving this option leaves the current device setting unchanged.",
+                    "max_water_temp": "Choose an upper limit for reheat (50–80 °C, default 60 °C). On Altherma 4 this also limits boost and manual heat-up.",
+                    "climate_control": "Select room temperature or leaving water temperature to match the control method configured on the Altherma.",
+                    "compressor_only": "Off by default. When enabled, heat output and COP show as unknown while the compressor is stopped. ΔT is still calculated.",
+                    "return_water_offset": "Adjust the return temperature used for ΔT, heat output and COP by −5 to +5 K (default 0 K). If the sensor reads 0.9 K too high, enter −0.9. The raw reading stays unchanged."
                 }
             }
-        },
-        "error": {
-            "invalid_host": "Enter a valid host name or IP address.",
-            "already_configured": "Device is already configured",
-            "cannot_connect": "Could not read from the Daikin unit. Check the host, port and modbus address."
-        },
-        "abort": {
-            "already_configured": "Device is already configured"
         }
     },
     "entity": {

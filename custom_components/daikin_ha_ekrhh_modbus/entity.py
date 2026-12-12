@@ -45,17 +45,17 @@ def holding_info(key: str) -> list:
     raise KeyError(key)
 
 
-def limited_max(entry_data, key: str, default):
+def limited_max(options, key: str, default):
     """Return the upper limit of a register, capped by the user's options."""
     max_overrides = {
-        f"{DOMAIN}_altherma3_holding_57": entry_data[CONF_MAX_POWER],
-        f"{DOMAIN}_altherma3_holding_58": entry_data[CONF_MAX_POWER],
-        f"{DOMAIN}_altherma3_holding_10": entry_data[CONF_MAX_WATER_TEMP],
-        f"{DOMAIN}_altherma4_holding_10": entry_data[CONF_MAX_WATER_TEMP],
-        f"{DOMAIN}_altherma4_holding_14": entry_data[CONF_MAX_WATER_TEMP],
-        f"{DOMAIN}_altherma4_holding_16": entry_data[CONF_MAX_WATER_TEMP],
-        f"{DOMAIN}_altherma4_holding_58": entry_data[CONF_MAX_POWER],
-        "Power_limit_for_Demand_Control": entry_data[CONF_MAX_POWER],
+        f"{DOMAIN}_altherma3_holding_57": options[CONF_MAX_POWER],
+        f"{DOMAIN}_altherma3_holding_58": options[CONF_MAX_POWER],
+        f"{DOMAIN}_altherma3_holding_10": options[CONF_MAX_WATER_TEMP],
+        f"{DOMAIN}_altherma4_holding_10": options[CONF_MAX_WATER_TEMP],
+        f"{DOMAIN}_altherma4_holding_14": options[CONF_MAX_WATER_TEMP],
+        f"{DOMAIN}_altherma4_holding_16": options[CONF_MAX_WATER_TEMP],
+        f"{DOMAIN}_altherma4_holding_58": options[CONF_MAX_POWER],
+        "Power_limit_for_Demand_Control": options[CONF_MAX_POWER],
     }
     return max_overrides.get(key, default)
 

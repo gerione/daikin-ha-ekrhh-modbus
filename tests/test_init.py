@@ -4,7 +4,7 @@ import pytest
 from modbus_connection import ModbusConnectionError
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
-from homeassistant.config_entries import ConfigEntryState
+from homeassistant.config_entries import SOURCE_RECONFIGURE, ConfigEntryState
 from homeassistant.const import CONF_HOST, CONF_NAME, CONF_PORT, CONF_SCAN_INTERVAL
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import device_registry as dr, entity_registry as er
@@ -26,6 +26,9 @@ from .conftest import (
     ALTHERMA_4,
     DEVICE_NAME,
     HOST,
+    entity_id,
+    entry_data,
+    entry_options,
     make_entry,
     setup_entry,
 )
@@ -135,7 +138,7 @@ async def test_migrate_power_limit_unique_id(hass: HomeAssistant, unit) -> None:
     await hass.config_entries.async_setup(entry.entry_id)
     await hass.async_block_till_done()
 
-    assert entry.minor_version == 9
+    assert entry.minor_version == 10
     migrated = registry.async_get(old.entity_id)
     assert migrated.unique_id == f"{entry.entry_id}_Power_limit_for_Demand_Control"
     assert (
@@ -165,13 +168,13 @@ async def test_migrate_oldest_entry(hass: HomeAssistant, unit) -> None:
     await setup_entry(hass, entry)
 
     assert entry.state is ConfigEntryState.LOADED
-    assert entry.minor_version == 9
-    assert entry.data[CONF_ISAIR2AIR] is False
-    assert entry.data[CONF_MAX_POWER] == 20
-    assert entry.data[CONF_MAX_WATER_TEMP] == 60
+    assert entry.minor_version == 10
+    assert CONF_ISAIR2AIR not in entry.data
+    assert entry.options[CONF_MAX_POWER] == 20
+    assert entry.options[CONF_MAX_WATER_TEMP] == 60
     assert entry.data[CONF_ALTHERMA_VERSION] == ALTHERMA_3
     assert entry.data[CONF_MODBUS_ADDRESS] == 1
-    assert entry.data[CONF_CLIMATE_CONTROL] == "room_thermostat"
+    assert entry.options[CONF_CLIMATE_CONTROL] == "room_thermostat"
 
 
 async def test_migrate_refuses_future_version(hass: HomeAssistant, unit) -> None:
@@ -197,8 +200,8 @@ async def test_migrate_device_and_entity(hass: HomeAssistant, unit) -> None:
     )
     await hass.config_entries.async_setup(entry.entry_id)
     await hass.async_block_till_done()
-    assert entry.unique_id == f"{HOST}:502:1"
-    assert entry.data[CONF_SCAN_INTERVAL] == 30
+    assert entry.unique_id is None
+    assert entry.options[CONF_SCAN_INTERVAL] == 30
     assert devices.async_get(old.id).identifiers == {(DOMAIN, entry.entry_id)}
     assert registry.async_get(entity.entity_id).device_id == old.id
     assert registry.async_get(entity.entity_id).unique_id == f"{entry.entry_id}_{key}"
@@ -216,3 +219,61 @@ async def test_same_name_different_units(hass: HomeAssistant, unit) -> None:
         devices.add(entity.device_id)
     assert None not in devices
     assert len(devices) == 2
+
+
+async def test_migrate_v9_preserves_runtime_preferences(hass, unit):
+    """Stale options from the old flow must not replace active settings."""
+    entry = make_entry(
+        ALTHERMA_4, True, "leaving_water", minor_version=9,
+        extra_data={CONF_SCAN_INTERVAL: 45, "return_water_offset": -0.9, "compressor_only": True},
+        options={**entry_data(), CONF_NAME: DEVICE_NAME, CONF_MAX_WATER_TEMP: 70},
+    )
+    old_id = entry.entry_id
+    await setup_entry(hass, entry)
+    assert entry.state is ConfigEntryState.LOADED
+    assert entry.minor_version == 10
+    assert entry.unique_id is None
+    assert entry.entry_id == old_id
+    assert entry.title == DEVICE_NAME
+    assert dict(entry.data) == entry_data()
+    assert dict(entry.options) == {
+        **entry_options(True, "leaving_water"),
+        CONF_SCAN_INTERVAL: 45,
+        "return_water_offset": -0.9,
+        "compressor_only": True,
+    }
+    assert entry.runtime_data.update_interval.total_seconds() == 45
+    assert entry.runtime_data._additional_zone
+
+
+async def test_reconfigure_and_options_keep_registry_ids(hass, unit):
+    """Both real reloads retain the device, entity and configuration entry."""
+    entry = make_entry(minor_version=9)
+    await setup_entry(hass, entry)
+    registry = er.async_get(hass)
+    sensor_id = entity_id(hass, "sensor", "altherma4_input_44")
+    original = registry.async_get(sensor_id)
+    flow = await hass.config_entries.flow.async_init(
+        DOMAIN, context={"source": SOURCE_RECONFIGURE, "entry_id": entry.entry_id}
+    )
+    result = await hass.config_entries.flow.async_configure(
+        flow["flow_id"], {**entry_data(), CONF_HOST: "new-gateway.local"}
+    )
+    assert result["reason"] == "reconfigure_successful"
+    await hass.async_block_till_done()
+    assert entry.state is ConfigEntryState.LOADED
+    assert dict(entry.options) == entry_options()
+
+    flow = await hass.config_entries.options.async_init(entry.entry_id)
+    await hass.config_entries.options.async_configure(
+        flow["flow_id"], {**entry_options(), CONF_SCAN_INTERVAL: 45}
+    )
+    await hass.async_block_till_done()
+    assert entry.state is ConfigEntryState.LOADED
+    assert entry.data[CONF_HOST] == "new-gateway.local"
+    assert entry.runtime_data.update_interval.total_seconds() == 45
+    assert entity_id(hass, "sensor", "altherma4_input_44") == sensor_id
+    current = registry.async_get(sensor_id)
+    assert current.device_id == original.device_id
+    assert current.unique_id == original.unique_id
+    assert current.config_entry_id == entry.entry_id

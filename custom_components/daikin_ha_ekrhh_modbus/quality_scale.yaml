@@ -1,0 +1,87 @@
+# Local assessment for this custom integration. No official tier is claimed.
+# https://contributors.home-assistant.io/core/quality-scale/rules/
+# Review when changing setup, platforms, dependencies or documentation.
+rules:
+  # Bronze
+  action-setup:
+    status: exempt
+    comment: Only standard entity actions are used.
+  appropriate-polling:
+    status: todo
+    comment: The 30-second polling interval is still configurable in setup and options.
+  brands:
+    status: todo
+    comment: Local icons and logos exist. Core branding is still outstanding.
+  common-modules: done
+  config-flow: done
+  config-flow-test-coverage: done
+  dependency-transparency: done
+  docs-actions:
+    status: exempt
+    comment: The integration registers no custom actions.
+  docs-conditions:
+    status: exempt
+    comment: The integration defines no custom automation conditions.
+  docs-high-level-description: done
+  docs-installation-instructions: done
+  docs-removal-instructions: done
+  docs-triggers:
+    status: exempt
+    comment: The integration defines no custom automation triggers.
+  entity-event-setup: done
+  entity-unique-id: done
+  has-entity-name: done
+  runtime-data: done
+  test-before-configure: done
+  test-before-setup: done
+  unique-config-entry: done
+
+  # Silver
+  action-exceptions:
+    status: todo
+    comment: Use ServiceValidationError for invalid user input and keep HomeAssistantError for failed writes.
+  config-entry-unloading: done
+  docs-configuration-parameters: todo
+  docs-installation-parameters: todo
+  entity-unavailable: done
+  integration-owner: done
+  log-when-unavailable: done
+  parallel-updates: todo
+  reauthentication-flow:
+    status: exempt
+    comment: The Modbus TCP connection uses no credentials.
+  test-coverage: done
+
+  # Gold
+  devices: done
+  diagnostics: todo
+  discovery: todo
+  discovery-update-info: todo
+  docs-data-update: todo
+  docs-examples: todo
+  docs-known-limitations: todo
+  docs-supported-devices: todo
+  docs-supported-functions: todo
+  docs-troubleshooting: todo
+  docs-use-cases: todo
+  dynamic-devices:
+    status: exempt
+    comment: Each configured Modbus unit represents one fixed device.
+  entity-category: todo
+  entity-device-class: todo
+  entity-disabled-by-default: todo
+  entity-translations: done
+  exception-translations: todo
+  icon-translations: todo
+  reconfiguration-flow: done
+  repair-issues: todo
+  stale-devices:
+    status: exempt
+    comment: Removing the config entry removes its only device. There are no child devices.
+
+  # Platinum
+  async-dependency: done
+  inject-websession:
+    status: exempt
+    comment: Communication uses Modbus TCP without HTTP requests.
+  strict-typing: todo
