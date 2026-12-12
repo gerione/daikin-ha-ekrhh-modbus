@@ -1,0 +1,636 @@
+{
+    "config": {
+        "flow_title": "Daikin EKRHH Modbus",
+        "step": {
+            "user": {
+                "title": "Modbus-Verbindung zum Daikin HomeHub einrichten",
+                "data": {
+                    "host": "Hostname oder IP-Adresse des Daikin HomeHub",
+                    "name": "Gerätename",
+                    "port": "TCP-Port",
+                    "modbus_address": "Modbus-Adresse (Geräte-ID)",
+                    "scan_interval": "Abfrageintervall [s]",
+                    "altherma_version": "Wärmepumpenmodell",
+                    "additional_zone": "Zusatzzone vorhanden",
+                    "is_air_to_air_heatpump": "Luft-Luft-Wärmepumpe",
+                    "max_power": "Maximale elektrische Leistungsaufnahme [kW]",
+                    "max_water_temp": "Maximaler Sollwert für die Brauchwassertemperatur [°C]",
+                    "climate_control": "Regelung der Hauptzone",
+                    "compressor_only": "Wärmeleistung und COP nur bei laufendem Verdichter anzeigen",
+                    "return_water_offset": "Korrektur der Rücklauftemperatur [K]"
+                },
+                "data_description": {
+                    "compressor_only": "Bei ausgeschaltetem Verdichter werden Wärmeleistung und COP als „Unbekannt“ angezeigt. Die Temperaturspreizung (ΔT) wird weiterhin berechnet.",
+                    "return_water_offset": "Dieser Wert wird vor der Berechnung von Temperaturspreizung (ΔT), Wärmeleistung und COP zur Rücklauftemperatur addiert. Zeigt der Rücklauffühler bei ausgeschaltetem Verdichter beispielsweise 0,9 K zu viel an, geben Sie −0,9 ein."
+                }
+            }
+        },
+        "error": {
+            "invalid_host": "Geben Sie einen gültigen Hostnamen oder eine gültige IP-Adresse ein.",
+            "already_configured": "Dieses Gerät ist bereits eingerichtet.",
+            "cannot_connect": "Die Gerätedaten konnten nicht gelesen werden. Prüfen Sie den Hostnamen oder die IP-Adresse, den TCP-Port und die Modbus-Adresse."
+        },
+        "abort": {
+            "already_configured": "Dieses Gerät ist bereits eingerichtet."
+        }
+    },
+    "options": {
+        "flow_title": "Daikin EKRHH Modbus",
+        "step": {
+            "init": {
+                "title": "Einstellungen für den Daikin HomeHub",
+                "data": {
+                    "host": "Hostname oder IP-Adresse des Daikin HomeHub",
+                    "name": "Gerätename",
+                    "port": "TCP-Port",
+                    "modbus_address": "Modbus-Adresse (Geräte-ID)",
+                    "scan_interval": "Abfrageintervall [s]",
+                    "altherma_version": "Wärmepumpenmodell",
+                    "additional_zone": "Zusatzzone vorhanden",
+                    "is_air_to_air_heatpump": "Luft-Luft-Wärmepumpe",
+                    "max_power": "Maximale elektrische Leistungsaufnahme [kW]",
+                    "max_water_temp": "Maximaler Sollwert für die Brauchwassertemperatur [°C]",
+                    "climate_control": "Regelung der Hauptzone",
+                    "compressor_only": "Wärmeleistung und COP nur bei laufendem Verdichter anzeigen",
+                    "return_water_offset": "Korrektur der Rücklauftemperatur [K]"
+                },
+                "data_description": {
+                    "compressor_only": "Bei ausgeschaltetem Verdichter werden Wärmeleistung und COP als „Unbekannt“ angezeigt. Die Temperaturspreizung (ΔT) wird weiterhin berechnet.",
+                    "return_water_offset": "Dieser Wert wird vor der Berechnung von Temperaturspreizung (ΔT), Wärmeleistung und COP zur Rücklauftemperatur addiert. Zeigt der Rücklauffühler bei ausgeschaltetem Verdichter beispielsweise 0,9 K zu viel an, geben Sie −0,9 ein."
+                }
+            }
+        },
+        "error": {
+            "invalid_host": "Geben Sie einen gültigen Hostnamen oder eine gültige IP-Adresse ein.",
+            "already_configured": "Dieses Gerät ist bereits eingerichtet.",
+            "cannot_connect": "Die Gerätedaten konnten nicht gelesen werden. Prüfen Sie den Hostnamen oder die IP-Adresse, den TCP-Port und die Modbus-Adresse."
+        },
+        "abort": {
+            "already_configured": "Dieses Gerät ist bereits eingerichtet."
+        }
+    },
+    "entity": {
+        "sensor": {
+            "altherma3_input_21": {
+                "name": "Gerätestörung"
+            },
+            "altherma3_input_22": {
+                "name": "Störungscode des Geräts"
+            },
+            "altherma3_input_23": {
+                "name": "Störungsuntercode des Geräts"
+            },
+            "altherma3_input_38": {
+                "name": "Aktuelle Betriebsart"
+            },
+            "altherma3_input_40": {
+                "name": "Vorlauftemperatur am Plattenwärmetauscher"
+            },
+            "altherma3_input_41": {
+                "name": "Vorlauftemperatur an der Reserveheizung"
+            },
+            "altherma3_input_42": {
+                "name": "Rücklauftemperatur"
+            },
+            "altherma3_input_43": {
+                "name": "Brauchwassertemperatur"
+            },
+            "altherma3_input_44": {
+                "name": "Außenlufttemperatur"
+            },
+            "altherma3_input_45": {
+                "name": "Temperatur des flüssigen Kältemittels"
+            },
+            "altherma3_input_49": {
+                "name": "Durchflussmenge"
+            },
+            "altherma3_input_50": {
+                "name": "Raumtemperatur an der Bedieneinheit"
+            },
+            "altherma3_input_51": {
+                "name": "Elektrische Leistungsaufnahme der Wärmepumpe"
+            },
+            "altherma3_input_54": {
+                "name": "Untergrenze für den Vorlauftemperatur-Sollwert für Heizen (Hauptzone)"
+            },
+            "altherma3_input_55": {
+                "name": "Obergrenze für den Vorlauftemperatur-Sollwert für Heizen (Hauptzone)"
+            },
+            "altherma3_input_56": {
+                "name": "Untergrenze für den Vorlauftemperatur-Sollwert für Kühlen (Hauptzone)"
+            },
+            "altherma3_input_57": {
+                "name": "Obergrenze für den Vorlauftemperatur-Sollwert für Kühlen (Hauptzone)"
+            },
+            "altherma3_input_58": {
+                "name": "Untergrenze für den Vorlauftemperatur-Sollwert für Heizen (Zusatzzone)"
+            },
+            "altherma3_input_59": {
+                "name": "Obergrenze für den Vorlauftemperatur-Sollwert für Heizen (Zusatzzone)"
+            },
+            "altherma3_input_60": {
+                "name": "Untergrenze für den Vorlauftemperatur-Sollwert für Kühlen (Zusatzzone)"
+            },
+            "altherma3_input_61": {
+                "name": "Obergrenze für den Vorlauftemperatur-Sollwert für Kühlen (Zusatzzone)"
+            },
+            "altherma4_input_21": {
+                "name": "Gerätestörung"
+            },
+            "altherma4_input_22": {
+                "name": "Störungscode des Geräts"
+            },
+            "altherma4_input_23": {
+                "name": "Störungsuntercode des Geräts"
+            },
+            "altherma4_input_40": {
+                "name": "Vorlauftemperatur vor dem Plattenwärmetauscher"
+            },
+            "altherma4_input_41": {
+                "name": "Vorlauftemperatur vor der Reserveheizung"
+            },
+            "altherma4_input_42": {
+                "name": "Rücklauftemperatur"
+            },
+            "altherma4_input_43": {
+                "name": "Brauchwassertemperatur"
+            },
+            "altherma4_input_44": {
+                "name": "Außenlufttemperatur"
+            },
+            "altherma4_input_45": {
+                "name": "Temperatur des flüssigen Kältemittels"
+            },
+            "altherma4_input_49": {
+                "name": "Durchflussmenge"
+            },
+            "altherma4_input_50": {
+                "name": "Raumtemperatur an der Bedieneinheit der Hauptzone"
+            },
+            "altherma4_input_51": {
+                "name": "Elektrische Leistungsaufnahme der Wärmepumpe"
+            },
+            "altherma4_input_54": {
+                "name": "Untergrenze für den Vorlauftemperatur-Sollwert für Heizen (Hauptzone)"
+            },
+            "altherma4_input_55": {
+                "name": "Obergrenze für den Vorlauftemperatur-Sollwert für Heizen (Hauptzone)"
+            },
+            "altherma4_input_56": {
+                "name": "Untergrenze für den Vorlauftemperatur-Sollwert für Kühlen (Hauptzone)"
+            },
+            "altherma4_input_57": {
+                "name": "Obergrenze für den Vorlauftemperatur-Sollwert für Kühlen (Hauptzone)"
+            },
+            "altherma4_input_63": {
+                "name": "Desinfektionsstatus"
+            },
+            "altherma4_input_65": {
+                "name": "Betriebsart der Bedarfssteuerung"
+            },
+            "altherma4_input_66": {
+                "name": "Stellung des Bypassventils"
+            },
+            "altherma4_input_67": {
+                "name": "Stellung des Speicherventils"
+            },
+            "altherma4_input_68": {
+                "name": "Drehzahl der Umwälzpumpe"
+            },
+            "altherma4_input_69": {
+                "name": "PWM-Signal der Pumpe im gemischten Heizkreis (Mischersatz)"
+            },
+            "altherma4_input_70": {
+                "name": "PWM-Signal der Pumpe im direkten Heizkreis (Mischersatz)"
+            },
+            "altherma4_input_71": {
+                "name": "Stellung des Mischventils (Mischersatz)"
+            },
+            "altherma4_input_72": {
+                "name": "Vorlauftemperatur im gemischten Heizkreis (Mischersatz)"
+            },
+            "altherma4_input_73": {
+                "name": "Solltemperatur für Raumheizung und -kühlung der Hauptzone (Mischersatz)"
+            },
+            "altherma4_input_74": {
+                "name": "Vorlauftemperatur vor dem Plattenwärmetauscher des Außengeräts"
+            },
+            "altherma4_input_75": {
+                "name": "Vorlauftemperatur am Speicherventil"
+            },
+            "altherma4_input_76": {
+                "name": "Brauchwassertemperatur oben im Speicher"
+            },
+            "altherma4_input_77": {
+                "name": "Brauchwassertemperatur unten im Speicher"
+            },
+            "altherma4_input_79": {
+                "name": "Wasserdruck"
+            },
+            "altherma4_input_80": {
+                "name": "Solltemperatur für Raumheizung und -kühlung der Hauptzone"
+            },
+            "altherma4_input_82": {
+                "name": "Störungszähler (Benutzer)"
+            },
+            "altherma4_input_83": {
+                "name": "Betriebsart des Geräts"
+            },
+            "altherma4_input_84": {
+                "name": "Untergrenze für den Raumtemperatur-Sollwert für Heizen"
+            },
+            "altherma4_input_85": {
+                "name": "Obergrenze für den Raumtemperatur-Sollwert für Heizen"
+            },
+            "altherma4_input_86": {
+                "name": "Untergrenze für den Raumtemperatur-Sollwert für Kühlen"
+            },
+            "altherma4_input_87": {
+                "name": "Obergrenze für den Raumtemperatur-Sollwert für Kühlen"
+            },
+            "altherma4_input_58": {
+                "name": "Untergrenze für den Vorlauftemperatur-Sollwert für Heizen (Zusatzzone)"
+            },
+            "altherma4_input_59": {
+                "name": "Obergrenze für den Vorlauftemperatur-Sollwert für Heizen (Zusatzzone)"
+            },
+            "altherma4_input_60": {
+                "name": "Untergrenze für den Vorlauftemperatur-Sollwert für Kühlen (Zusatzzone)"
+            },
+            "altherma4_input_61": {
+                "name": "Obergrenze für den Vorlauftemperatur-Sollwert für Kühlen (Zusatzzone)"
+            },
+            "altherma4_input_78": {
+                "name": "Raumtemperatur an der Bedieneinheit der Zusatzzone"
+            },
+            "altherma4_input_81": {
+                "name": "Solltemperatur für Raumheizung und -kühlung der Zusatzzone"
+            },
+            "a2a_smart_grid_operation_mode": {
+                "name": "Smart-Grid-Betriebsart"
+            },
+            "power_limit_for_demand_control": {
+                "name": "Leistungsbegrenzung für die Bedarfssteuerung"
+            },
+            "fault_code": {
+                "name": "Fehlercode"
+            },
+            "delta_t": {
+                "name": "Temperaturspreizung (ΔT)"
+            },
+            "heat_generated": {
+                "name": "Wärmeleistung"
+            },
+            "cop": {
+                "name": "Leistungszahl (COP)"
+            }
+        },
+        "binary_sensor": {
+            "altherma3_input_30": {
+                "name": "Umwälzpumpe läuft"
+            },
+            "altherma3_input_31": {
+                "name": "Verdichter läuft"
+            },
+            "altherma3_input_32": {
+                "name": "Zusatzheizung läuft"
+            },
+            "altherma3_input_33": {
+                "name": "Desinfektionsbetrieb"
+            },
+            "altherma3_input_35": {
+                "name": "Abtauen oder Anlauf"
+            },
+            "altherma3_input_36": {
+                "name": "Warmstart"
+            },
+            "altherma3_input_37": {
+                "name": "3-Wege-Ventil"
+            },
+            "altherma3_input_52": {
+                "name": "Brauchwasserbereitung im Normalbetrieb"
+            },
+            "altherma3_input_53": {
+                "name": "Raumheizung oder -kühlung im Normalbetrieb"
+            },
+            "altherma4_input_30": {
+                "name": "Umwälzpumpe läuft"
+            },
+            "altherma4_input_31": {
+                "name": "Verdichter läuft"
+            },
+            "altherma4_input_32": {
+                "name": "Zusatzheizung läuft"
+            },
+            "altherma4_input_33": {
+                "name": "Desinfektionsbetrieb"
+            },
+            "altherma4_input_35": {
+                "name": "Abtauen oder Wiederanlauf"
+            },
+            "altherma4_input_36": {
+                "name": "Warmstart"
+            },
+            "altherma4_input_37": {
+                "name": "3-Wege-Ventil"
+            },
+            "altherma4_input_38": {
+                "name": "Aktuelle Betriebsart"
+            },
+            "altherma4_input_52": {
+                "name": "Brauchwasserbereitung im Normalbetrieb"
+            },
+            "altherma4_input_53": {
+                "name": "Raumheizung oder -kühlung im Normalbetrieb"
+            },
+            "altherma4_input_64": {
+                "name": "Urlaubsbetrieb"
+            },
+            "altherma4_discrete_input_1": {
+                "name": "Absperrventil"
+            },
+            "altherma4_discrete_input_2": {
+                "name": "Relais 1 der Reserveheizung"
+            },
+            "altherma4_discrete_input_3": {
+                "name": "Relais 2 der Reserveheizung"
+            },
+            "altherma4_discrete_input_4": {
+                "name": "Relais 3 der Reserveheizung"
+            },
+            "altherma4_discrete_input_5": {
+                "name": "Relais 4 der Reserveheizung"
+            },
+            "altherma4_discrete_input_6": {
+                "name": "Relais 5 der Reserveheizung"
+            },
+            "altherma4_discrete_input_7": {
+                "name": "Relais 6 der Reserveheizung"
+            },
+            "altherma4_discrete_input_8": {
+                "name": "Zusatzheizung"
+            },
+            "altherma4_discrete_input_9": {
+                "name": "Heizkessel für den Brauchwasserspeicher"
+            },
+            "altherma4_discrete_input_10": {
+                "name": "Bivalenter Betrieb"
+            },
+            "altherma4_discrete_input_11": {
+                "name": "Verdichterbetrieb"
+            },
+            "altherma4_discrete_input_12": {
+                "name": "Geräuscharmer Betrieb aktiv"
+            },
+            "altherma4_discrete_input_13": {
+                "name": "Urlaubsbetrieb aktiv"
+            },
+            "altherma4_discrete_input_14": {
+                "name": "Frostschutz aktiv"
+            },
+            "altherma4_discrete_input_15": {
+                "name": "Frostschutz der Wasserleitungen aktiv"
+            },
+            "altherma4_discrete_input_16": {
+                "name": "Desinfektion aktiv"
+            },
+            "altherma4_discrete_input_17": {
+                "name": "Abtaubetrieb"
+            },
+            "altherma4_discrete_input_18": {
+                "name": "Warmstart aktiv"
+            },
+            "altherma4_discrete_input_19": {
+                "name": "Brauchwasserbereitung aktiv"
+            },
+            "altherma4_discrete_input_20": {
+                "name": "Hauptzone aktiv"
+            },
+            "altherma4_discrete_input_22": {
+                "name": "Anforderung für Speicheraufheizung im Hochleistungsbetrieb"
+            },
+            "altherma4_discrete_input_23": {
+                "name": "Anforderung für manuelle Speicheraufheizung"
+            },
+            "altherma4_discrete_input_24": {
+                "name": "Notbetrieb aktiv"
+            },
+            "altherma4_discrete_input_25": {
+                "name": "Umwälzpumpe in Betrieb"
+            },
+            "altherma4_discrete_input_26": {
+                "name": "Externe Leistungsbegrenzung übernommen"
+            },
+            "altherma4_discrete_input_21": {
+                "name": "Zusatzzone aktiv"
+            }
+        },
+        "number": {
+            "altherma3_holding_1": {
+                "name": "Vorlauftemperatur-Sollwert für Heizen (Hauptzone)"
+            },
+            "altherma3_holding_2": {
+                "name": "Vorlauftemperatur-Sollwert für Kühlen (Hauptzone)"
+            },
+            "altherma3_holding_6": {
+                "name": "Raumtemperatur-Sollwert für Heizen"
+            },
+            "altherma3_holding_7": {
+                "name": "Raumtemperatur-Sollwert für Kühlen"
+            },
+            "altherma3_holding_10": {
+                "name": "Brauchwasser-Sollwert für Warmhalten"
+            },
+            "altherma3_holding_54": {
+                "name": "Korrektur des witterungsgeführten Vorlaufsollwerts für Heizen (Hauptzone)"
+            },
+            "altherma3_holding_55": {
+                "name": "Korrektur des witterungsgeführten Vorlaufsollwerts für Kühlen (Hauptzone)"
+            },
+            "altherma3_holding_57": {
+                "name": "Leistungsbegrenzung bei Einschaltempfehlung oder Pufferung"
+            },
+            "altherma3_holding_58": {
+                "name": "Allgemeine Leistungsbegrenzung"
+            },
+            "altherma3_holding_63": {
+                "name": "Vorlauftemperatur-Sollwert für Heizen (Zusatzzone)"
+            },
+            "altherma3_holding_64": {
+                "name": "Vorlauftemperatur-Sollwert für Kühlen (Zusatzzone)"
+            },
+            "altherma3_holding_66": {
+                "name": "Korrektur des witterungsgeführten Vorlaufsollwerts für Heizen (Zusatzzone)"
+            },
+            "altherma3_holding_67": {
+                "name": "Korrektur des witterungsgeführten Vorlaufsollwerts für Kühlen (Zusatzzone)"
+            },
+            "altherma4_holding_1": {
+                "name": "Vorlauftemperatur-Sollwert für Heizen (Hauptzone)"
+            },
+            "altherma4_holding_2": {
+                "name": "Vorlauftemperatur-Sollwert für Kühlen (Hauptzone)"
+            },
+            "altherma4_holding_10": {
+                "name": "Brauchwasser-Sollwert für Warmhalten"
+            },
+            "altherma4_holding_14": {
+                "name": "Brauchwasser-Sollwert für Hochleistungsbetrieb"
+            },
+            "altherma4_holding_16": {
+                "name": "Brauchwasser-Sollwert für einmalige manuelle Aufheizung"
+            },
+            "altherma4_holding_54": {
+                "name": "Korrektur des witterungsgeführten Vorlaufsollwerts für Heizen (Hauptzone)"
+            },
+            "altherma4_holding_55": {
+                "name": "Korrektur des witterungsgeführten Vorlaufsollwerts für Kühlen (Hauptzone)"
+            },
+            "altherma4_holding_58": {
+                "name": "Allgemeine Leistungsbegrenzung"
+            },
+            "altherma4_holding_76": {
+                "name": "Raumtemperatur-Sollwert für Heizen (Hauptzone)"
+            },
+            "altherma4_holding_77": {
+                "name": "Raumtemperatur-Sollwert für Kühlen (Hauptzone)"
+            },
+            "altherma4_holding_63": {
+                "name": "Vorlauftemperatur-Sollwert für Heizen (Zusatzzone)"
+            },
+            "altherma4_holding_64": {
+                "name": "Vorlauftemperatur-Sollwert für Kühlen (Zusatzzone)"
+            },
+            "altherma4_holding_66": {
+                "name": "Korrektur des witterungsgeführten Vorlaufsollwerts für Heizen (Zusatzzone)"
+            },
+            "altherma4_holding_67": {
+                "name": "Korrektur des witterungsgeführten Vorlaufsollwerts für Kühlen (Zusatzzone)"
+            },
+            "altherma4_holding_78": {
+                "name": "Raumtemperatur-Sollwert für Heizen (Zusatzzone)"
+            },
+            "altherma4_holding_79": {
+                "name": "Raumtemperatur-Sollwert für Kühlen (Zusatzzone)"
+            },
+            "power_limit_for_demand_control": {
+                "name": "Leistungsbegrenzung für die Bedarfssteuerung"
+            }
+        },
+        "select": {
+            "altherma3_holding_3": {
+                "name": "Betriebsart"
+            },
+            "altherma3_holding_4": {
+                "name": "Raumheizung und -kühlung"
+            },
+            "altherma3_holding_9": {
+                "name": "Geräuscharmer Betrieb"
+            },
+            "altherma3_holding_12": {
+                "name": "Brauchwasser warmhalten"
+            },
+            "altherma3_holding_13": {
+                "name": "Zusatzheizung für Brauchwarmwasser"
+            },
+            "altherma3_holding_53": {
+                "name": "Witterungsgeführte Regelung der Hauptzone"
+            },
+            "altherma3_holding_56": {
+                "name": "Smart-Grid-Betriebsart"
+            },
+            "altherma3_holding_59": {
+                "name": "Thermostateingang A der Hauptzone"
+            },
+            "altherma3_holding_61": {
+                "name": "Thermostateingang A der Zusatzzone"
+            },
+            "altherma3_holding_65": {
+                "name": "Witterungsgeführte Regelung der Zusatzzone"
+            },
+            "altherma4_holding_3": {
+                "name": "Betriebsart"
+            },
+            "altherma4_holding_4": {
+                "name": "Raumheizung und -kühlung"
+            },
+            "altherma4_holding_9": {
+                "name": "Geräuscharmer Betrieb"
+            },
+            "altherma4_holding_13": {
+                "name": "Brauchwasserbereitung im Hochleistungsbetrieb"
+            },
+            "altherma4_holding_15": {
+                "name": "Einmalige manuelle Speicheraufheizung"
+            },
+            "altherma4_holding_56": {
+                "name": "Smart-Grid-Betriebsart"
+            },
+            "altherma4_holding_68": {
+                "name": "Witterungsgeführte Heizungsregelung der Hauptzone"
+            },
+            "altherma4_holding_69": {
+                "name": "Witterungsgeführte Kühlregelung der Hauptzone"
+            },
+            "altherma4_holding_74": {
+                "name": "Thermostatanforderung der Hauptzone"
+            },
+            "altherma4_holding_80": {
+                "name": "Betriebsart der Brauchwasserbereitung"
+            },
+            "altherma4_holding_75": {
+                "name": "Thermostatanforderung der Zusatzzone"
+            },
+            "a2a_smart_grid_operation_mode": {
+                "name": "Smart-Grid-Betriebsart"
+            }
+        },
+        "switch": {
+            "altherma4_coil_1": {
+                "name": "Brauchwasserbereitung"
+            },
+            "altherma4_coil_2": {
+                "name": "Hauptzone"
+            },
+            "altherma4_coil_4": {
+                "name": "Heizzeitprogramm der Hauptzone"
+            },
+            "altherma4_coil_5": {
+                "name": "Kühlzeitprogramm der Hauptzone"
+            },
+            "altherma4_coil_3": {
+                "name": "Zusatzzone"
+            },
+            "altherma4_coil_6": {
+                "name": "Heizzeitprogramm der Zusatzzone"
+            },
+            "altherma4_coil_7": {
+                "name": "Kühlzeitprogramm der Zusatzzone"
+            }
+        },
+        "climate": {
+            "main_zone": {
+                "name": "Hauptzone"
+            },
+            "main_zone_lwt_offset": {
+                "name": "Vorlauftemperaturkorrektur der Hauptzone"
+            },
+            "additional_zone_lwt_offset": {
+                "name": "Vorlauftemperaturkorrektur der Zusatzzone"
+            }
+        },
+        "water_heater": {
+            "domestic_hot_water": {
+                "name": "Brauchwasser"
+            }
+        }
+    },
+    "selector": {
+        "climate_control": {
+            "options": {
+                "room_thermostat": "Raumtemperatur (Raumthermostat)",
+                "leaving_water": "Vorlauftemperatur"
+            }
+        }
+    }
+}

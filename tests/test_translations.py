@@ -10,6 +10,9 @@ import pytest
 
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_registry as er
+from homeassistant.helpers.translation import async_get_translations
+
+from custom_components.daikin_ha_ekrhh_modbus.const import DOMAIN
 
 from .conftest import AIR2AIR, ALTHERMA_3, ALTHERMA_4, make_entry, setup_entry
 
@@ -26,6 +29,31 @@ def test_english_translation_matches_strings() -> None:
     assert _load(COMPONENT / "translations" / "en.json") == _load(
         COMPONENT / "strings.json"
     )
+
+
+def test_german_translation_coverage() -> None:
+    """Keep every German label in sync with the integration's translation keys."""
+    def keys(node, path=""):
+        if isinstance(node, dict):
+            for key, child in node.items():
+                yield from keys(child, f"{path}.{key}")
+        else:
+            assert isinstance(node, str) and node.strip(), path
+            yield path
+
+    german = _load(COMPONENT / "translations" / "de.json")
+    assert set(keys(german)) == set(keys(_load(COMPONENT / "strings.json")))
+
+
+async def test_german_translations_load(hass: HomeAssistant, unit) -> None:
+    """Home Assistant resolves German setup and entity names."""
+    await setup_entry(hass, make_entry(ALTHERMA_3))
+    config = await async_get_translations(hass, "de", "config", {DOMAIN})
+    entities = await async_get_translations(hass, "de", "entity", {DOMAIN})
+    prefix = f"component.{DOMAIN}"
+    assert config[f"{prefix}.config.step.user.data.altherma_version"] == "Wärmepumpenmodell"
+    assert entities[f"{prefix}.entity.climate.main_zone.name"] == "Hauptzone"
+    assert entities[f"{prefix}.entity.binary_sensor.altherma3_input_31.name"] == "Verdichter läuft"
 
 
 def test_generated_names_are_current(tmp_path: Path) -> None:
