@@ -18,11 +18,11 @@ from homeassistant.components.climate import (
     SERVICE_TURN_ON,
     HVACMode,
 )
-from homeassistant.const import ATTR_ENTITY_ID, ATTR_TEMPERATURE
+from homeassistant.const import ATTR_ENTITY_ID, ATTR_TEMPERATURE, STATE_UNAVAILABLE
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
 
-from .conftest import AIR2AIR, ALTHERMA_3, ALTHERMA_4, entity_id, make_entry, setup_entry
+from .conftest import AIR2AIR, ALTHERMA_3, ALTHERMA_4, entity_id, make_entry, refresh, setup_entry
 
 
 async def _call(hass: HomeAssistant, service: str, entity: str, **data) -> None:
@@ -280,3 +280,55 @@ async def test_auto_validates_both_before_writing(hass, altherma4_heating, low, 
             target_temp_low=low, target_temp_high=high,
         )
     assert altherma4_heating.writes == []
+
+
+async def test_heating_only_altherma3(hass, unit):
+    """Issue 40: ETBH16EF9W returns 0x7FFE instead of a writable mode."""
+    unit.set_holding(3, 0x7FFE)
+    unit.set_input(38, 1)
+    unit.set_holding(4, 1)
+    unit.set_holding(6, 21)
+    entry = make_entry(ALTHERMA_3, additional_zone=True)
+    await setup_entry(hass, entry)
+    mode = entity_id(hass, "select", "altherma3_holding_3")
+    climate = entity_id(hass, "climate", "main_zone")
+    main = entity_id(hass, "climate", "main_zone_lwt_offset")
+    extra = entity_id(hass, "climate", "additional_zone_lwt_offset")
+    assert hass.states.get(mode).state == STATE_UNAVAILABLE
+    for entity in (climate, main, extra):
+        assert hass.states.get(entity).state == HVACMode.HEAT
+    assert hass.states.get(climate).attributes["hvac_modes"] == [HVACMode.OFF, HVACMode.HEAT]
+    assert hass.states.get(climate).attributes[ATTR_TEMPERATURE] == 21
+    for unsupported in (HVACMode.COOL, HVACMode.HEAT_COOL):
+        with pytest.raises(HomeAssistantError):
+            await _call(hass, SERVICE_SET_HVAC_MODE, climate, hvac_mode=unsupported)
+    await _call(hass, SERVICE_SET_HVAC_MODE, climate, hvac_mode=HVACMode.OFF)
+    assert hass.states.get(climate).state == HVACMode.OFF
+    await _call(hass, SERVICE_SET_HVAC_MODE, climate, hvac_mode=HVACMode.HEAT)
+    await _call(hass, SERVICE_SET_TEMPERATURE, climate, temperature=22)
+    await _call(hass, SERVICE_SET_TEMPERATURE, main, temperature=2)
+    await _call(hass, SERVICE_SET_TEMPERATURE, extra, temperature=3)
+    assert unit.writes == [
+        ("register", 3, 0), ("register", 3, 1), ("register", 5, 22),
+        ("register", 53, 2), ("register", 65, 3),
+    ]
+
+    # A missing input must invalidate the fallback. A real mode takes priority.
+    unit.set_input(38, 32767)
+    await refresh(hass, entry)
+    assert hass.states.get(climate).state == STATE_UNAVAILABLE
+    unit.set_input(38, 1)
+    unit.set_holding(3, 0)
+    await refresh(hass, entry)
+    assert hass.states.get(climate).state == HVACMode.HEAT_COOL
+    assert HVACMode.COOL in hass.states.get(climate).attributes["hvac_modes"]
+
+
+@pytest.mark.parametrize("model,raw", [(ALTHERMA_3, 32765), (ALTHERMA_3, 32767), (ALTHERMA_4, 32766)])
+async def test_no_false_heating_only_detection(hass, unit, model, raw):
+    unit.set_holding(3, raw)
+    unit.set_holding(4, 1)
+    unit.set_input(38, 1)
+    await setup_entry(hass, make_entry(model))
+    climate = entity_id(hass, "climate", "main_zone")
+    assert hass.states.get(climate).state == STATE_UNAVAILABLE

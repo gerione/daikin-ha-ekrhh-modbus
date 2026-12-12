@@ -94,6 +94,8 @@ class _ZoneClimate(DaikinEKRHHEntity, ClimateEntity):
     @property
     def _operation(self) -> HVACMode | None:
         """Return the mode the unit runs in when switched on."""
+        if self._hub.heating_only:
+            return HVACMode.HEAT
         return MODE_TO_HVAC.get(self._value(self._mode_key))
 
     @property
@@ -187,6 +189,9 @@ class _ZoneClimate(DaikinEKRHHEntity, ClimateEntity):
                 raise HomeAssistantError("Specify heating and cooling targets in Auto")
             targets[operation] = temperature
 
+        if self._hub.heating_only and targets[HVACMode.COOL] is not None:
+            raise HomeAssistantError("Cooling is unavailable on a heating-only unit")
+
         # Validate the entire request before changing power, mode or either target.
         for mode, value in targets.items():
             if value is not None:
@@ -206,12 +211,11 @@ class _ZoneClimate(DaikinEKRHHEntity, ClimateEntity):
 class DaikinEKRHHClimate(_ZoneClimate):
     """Main zone, controlled by either room or leaving water temperature."""
 
-    _attr_hvac_modes = [
-        HVACMode.OFF,
-        HVACMode.HEAT,
-        HVACMode.COOL,
-        HVACMode.HEAT_COOL,
-    ]
+    @property
+    def hvac_modes(self) -> list[HVACMode]:
+        if self._hub.heating_only:
+            return [HVACMode.OFF, HVACMode.HEAT]
+        return [HVACMode.OFF, HVACMode.HEAT, HVACMode.COOL, HVACMode.HEAT_COOL]
 
     def __init__(self, device_name, hub, control) -> None:
         """Initialize the climate entity."""
@@ -241,11 +245,13 @@ class DaikinEKRHHClimate(_ZoneClimate):
 
     async def async_set_hvac_mode(self, hvac_mode: HVACMode) -> None:
         """Switch the zone off, or on in the given mode."""
+        if hvac_mode not in self.hvac_modes:
+            raise HomeAssistantError("This unit supports heating only")
         if hvac_mode == HVACMode.OFF:
             await self._async_set_power(False)
         else:
             mode = HVAC_TO_MODE[hvac_mode]
-            if self._value(self._mode_key) != mode:
+            if self._operation != hvac_mode:
                 await self._async_write(
                     self._mode_key, self._mode_address, "INT16", mode
                 )

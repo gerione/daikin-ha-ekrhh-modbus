@@ -14,6 +14,7 @@ from homeassistant.data_entry_flow import FlowResultType
 from custom_components.daikin_ha_ekrhh_modbus.config_flow import DATA_SCHEMA, OPTIONS_SCHEMA
 from custom_components.daikin_ha_ekrhh_modbus.const import (
     CONF_ADDITIONAL_ZONE,
+    CONF_COMPRESSOR_ONLY,
     CONF_ALTHERMA_VERSION,
     CONF_MAX_POWER,
     CONF_MODBUS_ADDRESS,
@@ -122,6 +123,7 @@ async def test_options_flow_updates_connection(hass: HomeAssistant, unit) -> Non
     assert entry.data[CONF_NAME] == DEVICE_NAME
     # Entries made before the option existed get the neutral default.
     assert entry.data[CONF_RETURN_WATER_OFFSET] == 0.0
+    assert entry.data[CONF_COMPRESSOR_ONLY] is False
 
 
 async def test_options_flow_sets_return_water_offset(hass: HomeAssistant, unit) -> None:
@@ -132,10 +134,11 @@ async def test_options_flow_sets_return_water_offset(hass: HomeAssistant, unit) 
     result = await hass.config_entries.options.async_init(entry.entry_id)
     options = {k: v for k, v in entry_data().items() if k != CONF_NAME}
     result = await hass.config_entries.options.async_configure(
-        result["flow_id"], {**options, CONF_RETURN_WATER_OFFSET: -0.9}
+        result["flow_id"], {**options, CONF_RETURN_WATER_OFFSET: -0.9, CONF_COMPRESSOR_ONLY: True}
     )
     assert result["type"] is FlowResultType.CREATE_ENTRY
     assert entry.data[CONF_RETURN_WATER_OFFSET] == -0.9
+    assert entry.data[CONF_COMPRESSOR_ONLY] is True
 
 
 async def test_options_flow_cannot_connect(hass: HomeAssistant, unit) -> None:

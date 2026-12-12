@@ -2,6 +2,7 @@
 
 from unittest.mock import patch
 
+import pytest
 from modbus_connection import ModbusConnectionError, ModbusExceptionError
 
 from homeassistant.components.sensor import ATTR_STATE_CLASS, SensorStateClass
@@ -12,7 +13,11 @@ from homeassistant.const import (
 )
 from homeassistant.core import HomeAssistant
 
-from custom_components.daikin_ha_ekrhh_modbus.const import CONF_RETURN_WATER_OFFSET, DOMAIN
+from custom_components.daikin_ha_ekrhh_modbus.const import (
+    CONF_COMPRESSOR_ONLY,
+    CONF_RETURN_WATER_OFFSET,
+    DOMAIN,
+)
 
 from .conftest import AIR2AIR, ALTHERMA_3, ALTHERMA_4, entity_id, make_entry, refresh, setup_entry
 
@@ -286,3 +291,29 @@ async def test_air2air_unavailable_and_recovery(hass, unit):
     await refresh(hass, entry)
     assert hass.states.get(mode).state == "Free"
     assert float(hass.states.get(limit).state) == 2.5
+
+
+@pytest.mark.parametrize("model", [ALTHERMA_3, ALTHERMA_4])
+async def test_compressor_only(hass, unit, model):
+    """Suppress idle readings without losing delta T or the return correction."""
+    unit.set_input(41, 3500)
+    unit.set_input(42, 3090)
+    unit.set_input(49, 1800 if model == ALTHERMA_3 else 18)
+    unit.set_input(51, 150)
+    entry = make_entry(model, extra_data={
+        CONF_COMPRESSOR_ONLY: True, CONF_RETURN_WATER_OFFSET: -0.9,
+    })
+    await setup_entry(hass, entry)
+    heat = entity_id(hass, "sensor", "heat_generated")
+    cop = entity_id(hass, "sensor", "cop")
+    delta = entity_id(hass, "sensor", "delta_t")
+    for raw, expected in [(0, "unknown"), (32767, STATE_UNAVAILABLE), (1, None), (0, "unknown")]:
+        unit.set_input(31, raw)
+        await refresh(hass, entry)
+        assert float(hass.states.get(delta).state) == 5
+        if expected is None:
+            assert float(hass.states.get(heat).state) == 6.27
+            assert float(hass.states.get(cop).state) == 4.18
+        else:
+            assert hass.states.get(heat).state == expected
+            assert hass.states.get(cop).state == expected

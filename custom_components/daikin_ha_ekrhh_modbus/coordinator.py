@@ -97,18 +97,26 @@ class DaikinEKRHHModbusHub(DataUpdateCoordinator):
         self._unsub_interval_method = None
         self._sensors = []
         self.data = {}
-        self._unavailable_keys = set()
+        self._unavailable_values = {}
         self.altherma_version = altherma_version
 
     def checkAvailability(self, key):
         """Return False for values the unit reported as not available."""
-        return key not in self._unavailable_keys
+        return key not in self._unavailable_values
+
+    @property
+    def heating_only(self) -> bool:
+        """EKRHH guide §9, holding 3 (a): heating-only units return 32766."""
+        return (
+            self._unavailable_values.get(f"{DOMAIN}_altherma3_holding_3") == 32766
+            and self.data.get(f"{DOMAIN}_altherma3_input_38") == 1
+        )
 
     def _store(self, data, unavailable, key, fmt, raw):
         """Decode one register of a register table and store its value."""
         # The error registers carry their own meaning in every value.
         if raw in UNAVAILABLE_RAW_VALUES and key not in ERROR_KEYS:
-            unavailable.add(key)
+            unavailable[key] = raw
             return
         if fmt == "INT16":
             data[key] = raw
@@ -196,12 +204,12 @@ class DaikinEKRHHModbusHub(DataUpdateCoordinator):
     async def _async_update_data(self):
         """Read all registers block by block."""
         # Keep the last complete snapshot intact if any block fails.
-        unavailable = set()
+        unavailable = {}
         try:
             data = await self._async_read_all(unavailable)
         except (ModbusExceptionError, ModbusError) as err:
             raise UpdateFailed(f"Error communicating with the Daikin unit: {err}") from err
-        self._unavailable_keys = unavailable
+        self._unavailable_values = unavailable
         return data
 
     async def _async_read_all(self, unavailable):

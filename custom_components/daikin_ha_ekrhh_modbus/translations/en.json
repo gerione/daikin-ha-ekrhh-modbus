@@ -10,14 +10,17 @@
                     "port": "The TCP port on which to connect to the Daikin EKRHH",
                     "modbus_address": "The modbus address (unit ID) of the Daikin unit",
                     "scan_interval": "The modbus registers polling interval [s]",
+                    "altherma_version": "Heat pump model",
                     "additional_zone": "Is there an addtional heating zone present?",
                     "is_air_to_air_heatpump": "Is it an Air to Air heatpump?",
                     "max_power": "Maximum power consumption [kW]:",
                     "max_water_temp": "Maximum domestic hot water setpoint [°C]",
                     "climate_control": "Control the main zone climate entity by",
+                    "compressor_only": "Report heat output and COP only while the compressor runs",
                     "return_water_offset": "Return water temperature correction [K]"
                 },
                 "data_description": {
+                    "compressor_only": "When enabled, heat output and COP show as unknown while the compressor is off. DeltaT is still calculated.",
                     "return_water_offset": "Added to the return water temperature before DeltaT, heat generated and COP are calculated. Use a negative value if the return sensor reads too high (e.g. -0.9 if it reads 0.9 K above the leaving water temperature while the compressor is off)."
                 }
             }
@@ -42,14 +45,17 @@
                     "port": "The TCP port on which to connect to the Daikin EKRHH",
                     "modbus_address": "The modbus address (unit ID) of the Daikin unit",
                     "scan_interval": "The modbus registers polling interval [s]",
+                    "altherma_version": "Heat pump model",
                     "additional_zone": "Is there an addtional heating zone present?",
                     "is_air_to_air_heatpump": "Is it an Air to Air heatpump?",
                     "max_power": "Maximum power consumption [kW]:",
                     "max_water_temp": "Maximum domestic hot water setpoint [°C]",
                     "climate_control": "Control the main zone climate entity by",
+                    "compressor_only": "Report heat output and COP only while the compressor runs",
                     "return_water_offset": "Return water temperature correction [K]"
                 },
                 "data_description": {
+                    "compressor_only": "When enabled, heat output and COP show as unknown while the compressor is off. DeltaT is still calculated.",
                     "return_water_offset": "Added to the return water temperature before DeltaT, heat generated and COP are calculated. Use a negative value if the return sensor reads too high (e.g. -0.9 if it reads 0.9 K above the leaving water temperature while the compressor is off)."
                 }
             }

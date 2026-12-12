@@ -78,6 +78,8 @@ class DaikinHAEKRHHModbusSelect(DaikinEKRHHEntity, SelectEntity):
 
     async def async_select_option(self, option: str) -> None:
         """Change the selected option."""
+        if not self._hub.checkAvailability(self._key):
+            raise HomeAssistantError("This setting is unavailable on the unit")
         new_mode = get_key(self._option_dict, option)
         if new_mode is None or not await self._hub.async_write_register(
             self._register, new_mode

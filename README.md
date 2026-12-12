@@ -35,6 +35,20 @@ The maximum domestic hot water temperature limits reheat on both Altherma models
 
 Enabling the additional zone on Altherma 4 also exposes its heating and cooling schedule switches. A rejected write raises a Home Assistant error so automations can handle the failure.
 
+### Heating-only Altherma 3
+
+Use the main zone climate entity to switch heating on or off and change the target temperature. The operation mode selector stays unavailable because the unit has a fixed mode. The integration detects this when holding register 3 returns `32766` and input register 38 reports heating. It then uses holding register 4 for power and leaves register 3 alone. Both zone offset controls use the heating setpoints.
+
+### Heat output and COP
+
+In the integration options, set **Return water temperature correction** to adjust the return temperature used for ΔT, heat output and COP. For example, enter `-0.9` K if the sensor reads 0.9 K too high. The raw temperature reading stays unchanged.
+
+**Report heat output and COP only while the compressor runs** is off by default. Enable it on Altherma 3 or 4 to show heat output and COP as unknown while the compressor is stopped. If the compressor status itself is unavailable, both sensors become unavailable. ΔT remains independent of compressor status.
+
+### Upgrade note for 1.1.0
+
+Home Assistant may report “state class no longer available” for **Unit error**, **Unit error sub code** and **Operation mode read**. These values represent status codes, so version 1.1.0 intentionally stopped recording long-term measurement statistics for them. The sensors still report their current states. See the [release notes](CHANGELOG.md).
+
 ## Daikin Altherma 3 settings
 ### Working modes
 EKRHH supports 3 modes. 

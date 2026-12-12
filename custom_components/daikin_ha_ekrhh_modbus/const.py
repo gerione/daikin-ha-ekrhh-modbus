@@ -24,6 +24,7 @@ DEFAULT_CLIMATE_CONTROL = CLIMATE_CONTROL_ROOM
 # DeltaT, heat and COP, for a return sensor reading too high (negative) or low.
 CONF_RETURN_WATER_OFFSET = "return_water_offset"
 DEFAULT_RETURN_WATER_OFFSET = 0.0
+CONF_COMPRESSOR_ONLY = "compressor_only"
 
 DAIKIN_OP_MODE_OPTIONS = {0: "Auto",1: "Heating",2: "Cooling", }
 DAIKIN_SG_MODE_OPTIONS = {0: "Free",1: "Forced off",2: "Recommended on",3: "Forced on", }

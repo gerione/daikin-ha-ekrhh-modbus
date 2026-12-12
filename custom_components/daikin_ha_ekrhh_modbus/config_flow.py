@@ -18,6 +18,7 @@ from .const import (
     CLIMATE_CONTROL_LEAVING_WATER,
     DEFAULT_CLIMATE_CONTROL,
     CONF_RETURN_WATER_OFFSET,
+    CONF_COMPRESSOR_ONLY,
     DEFAULT_RETURN_WATER_OFFSET,
 )
 from homeassistant import config_entries
@@ -89,6 +90,7 @@ DATA_SCHEMA = vol.Schema(
         vol.Optional(
             CONF_RETURN_WATER_OFFSET, default=DEFAULT_RETURN_WATER_OFFSET
         ): RETURN_WATER_OFFSET_SELECTOR,
+        vol.Optional(CONF_COMPRESSOR_ONLY, default=False): bool,
     }
 )
 
@@ -136,6 +138,7 @@ OPTIONS_SCHEMA = vol.Schema(
         vol.Optional(
             CONF_RETURN_WATER_OFFSET, default=DEFAULT_RETURN_WATER_OFFSET
         ): RETURN_WATER_OFFSET_SELECTOR,
+        vol.Optional(CONF_COMPRESSOR_ONLY, default=False): bool,
     }
 )
 

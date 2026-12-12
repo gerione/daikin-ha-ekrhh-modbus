@@ -11,6 +11,7 @@ from .const import (
     CALC_RETURN_WATER,
     CALCULATED_SENSORS,
     CONF_RETURN_WATER_OFFSET,
+    CONF_COMPRESSOR_ONLY,
     DEFAULT_RETURN_WATER_OFFSET,
     DOMAIN,
     FAULT_CODE_SENSOR,
@@ -66,8 +67,11 @@ async def async_setup_entry(hass, entry, async_add_entities):
         return_offset = entry.data.get(
             CONF_RETURN_WATER_OFFSET, DEFAULT_RETURN_WATER_OFFSET
         )
+        compressor_only = entry.data.get(CONF_COMPRESSOR_ONLY, False)
         entities.extend(
-            DaikinEKRHHCalculatedSensor(hub_name, hub, *info, return_offset)
+            DaikinEKRHHCalculatedSensor(
+                hub_name, hub, *info, return_offset, compressor_only
+            )
             for info in CALCULATED_SENSORS
         )
     else:
@@ -109,7 +113,9 @@ class DaikinEKRHHSensor(DaikinEKRHHEntity, SensorEntity):
 class DaikinEKRHHCalculatedSensor(DaikinEKRHHSensor):
     """A value calculated from the water temperatures, flow and power use."""
 
-    def __init__(self, device_name, hub, name, key, unit, icon, return_offset=0.0):
+    def __init__(
+        self, device_name, hub, name, key, unit, icon, return_offset, compressor_only
+    ):
         """Initialize the sensor.
 
         return_offset is a correction in K added to the return water
@@ -133,6 +139,10 @@ class DaikinEKRHHCalculatedSensor(DaikinEKRHHSensor):
             f"{DOMAIN}_heat_generated": (self._leaving, self._return, self._flow),
             f"{DOMAIN}_cop": (self._leaving, self._return, self._flow, self._power),
         }[key]
+        self._compressor = None
+        if compressor_only and key != f"{DOMAIN}_delta_t":
+            self._compressor = register_key(version, "input", 31)
+            self._sources += (self._compressor,)
 
     @property
     def available(self) -> bool:
@@ -152,6 +162,8 @@ class DaikinEKRHHCalculatedSensor(DaikinEKRHHSensor):
     @property
     def native_value(self):
         """Return the calculated value, or None while a source is missing."""
+        if self._compressor and self._value(self._compressor) != 1:
+            return None
         if any(self._hub.data.get(source) is None for source in self._sources):
             return None
         if self._key == f"{DOMAIN}_delta_t":
